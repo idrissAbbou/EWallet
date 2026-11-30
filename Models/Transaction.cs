@@ -4,15 +4,17 @@ public class Transaction
 {
     public int IdTransaction { get; set; }
 
-    // ---   (Émetteur) ---
+    public string ReferenceTransaction { get; set; } = string.Empty;
+
+    // --- Emetteur ---
     public int IdAccountEmetteur { get; set; }
     public Account? AccountEmetteur { get; set; }
 
-    // ---  Destinataire  ---
+    // --- Destinataire ---
     public int IdAccountDestinataire { get; set; }
     public Account? AccountDestinataire { get; set; }
 
-    // --- Catégorie ---
+    // --- Categorie ---
     public int IdCategorie { get; set; }
     public Category? Category { get; set; }
 
@@ -22,10 +24,10 @@ public class Transaction
 
     public DateTime DateTransaction { get; set; } = DateTime.UtcNow;
 
+    public DateTime? DateValidation { get; set; }
+
     public string? Description { get; set; }
 
     // Validée / EnAttente / Bloquée
     public string Statut { get; set; } = "EnAttente";
-
-    
 }
