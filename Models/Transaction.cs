@@ -2,19 +2,28 @@ namespace EWallet.Models;
 
 public class Transaction
 {
-  public int IdTransaction { get; set; }
+    public int IdTransaction { get; set; }
 
-  public int IdAccount { get; set; }
-  public Account? Account { get; set; }
+    public string ReferenceTransaction { get; set; } = string.Empty;
 
-  public int IdCategorie { get; set; }
-  public Category? Category { get; set; }
+    public int IdAccount { get; set; }
+    public Account? Account { get; set; }
 
-  public string TypeTransaction { get; set; } = string.Empty;
+    public int IdCompteEmetteur { get; set; }
+    public int IdCompteDestinataire { get; set; }
 
-  public decimal Montant { get; set; }
+    public int IdCategorie { get; set; }
+    public Category? Category { get; set; }
 
-  public DateTime DateTransaction { get; set; } = DateTime.UtcNow;
+    public string TypeTransaction { get; set; } = "Transfer";
 
-  public string? Description { get; set; }
+    public decimal Montant { get; set; }
+
+    public DateTime DateTransaction { get; set; } = DateTime.UtcNow;
+
+    public DateTime? DateValidation { get; set; }
+
+    public string? Description { get; set; }
+
+    public string Statut { get; set; } = "Pending";
 }
