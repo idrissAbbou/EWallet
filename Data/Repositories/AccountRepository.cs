@@ -34,13 +34,12 @@ public class AccountRepository
     command.Parameters.AddWithValue("@UserId", userId);
     command.Parameters.AddWithValue("@AccountNumber", accountNumber);
 
-    
     object? result = await command.ExecuteScalarAsync();
 
-     if (result is not int accountId)
+    if (result is not int accountId)
     {
-    throw new InvalidOperationException(
-        "Failed to create account or retrieve its ID.");
+        throw new InvalidOperationException(
+            "Failed to create account or retrieve its ID.");
     }
 
     return accountId;
