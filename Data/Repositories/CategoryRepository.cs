@@ -122,4 +122,22 @@ public class CategoryRepository
     return rowsAffected > 0;
   }
 
+public async Task<bool> DeleteAsync(int id)
+{
+    const string query = @"
+        DELETE FROM Categories
+        WHERE id_categorie = @Id";
+
+    await using var conn = _connectionFactory.CreateConnection();
+    await conn.OpenAsync();
+
+    await using var cmd = new SqlCommand(query, conn);
+
+    cmd.Parameters.AddWithValue("@Id", id);
+
+    int rowsAffected = await cmd.ExecuteNonQueryAsync();
+
+    return rowsAffected > 0;
+}
+
   }
