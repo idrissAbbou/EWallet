@@ -71,4 +71,29 @@ public async Task<Category?> GetByIdAsync(int id)
     return null;
 }
 
+public async Task<int> CreateAsync(Category category)
+{
+    const string query = @"
+        INSERT INTO Categories
+            (nom_categorie, type_categorie, description)
+        OUTPUT INSERTED.id_categorie
+        VALUES
+            (@Nom, @Type, @Description)";
+
+    await using var conn = _connectionFactory.CreateConnection();
+    await conn.OpenAsync();
+
+    await using var cmd = new SqlCommand(query, conn);
+
+    cmd.Parameters.AddWithValue("@Nom", category.NomCategorie);
+    cmd.Parameters.AddWithValue("@Type", category.TypeCategorie);
+    cmd.Parameters.AddWithValue(
+        "@Description",
+        (object?)category.Description ?? DBNull.Value);
+
+    var result = await cmd.ExecuteScalarAsync();
+
+    return Convert.ToInt32(result);
+}
+
 }
