@@ -16,60 +16,60 @@
 
 <div class="max-w-3xl mx-auto mt-8">
 
-    <h1 class="text-2xl font-bold text-gray-800 mb-6">
+    <h1 class="text-2xl font-bold text-slate-900 dark:text-white mb-6">
         Account Details
     </h1>
 
-    <div class="bg-white rounded-xl shadow p-6 space-y-4">
+    <div class="rounded-xl bg-white p-6 text-slate-900 shadow space-y-4 dark:bg-slate-900 dark:text-slate-100">
 
         <div>
-            <p class="text-sm text-gray-500">Account Number</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Account Number</p>
             <p class="font-semibold">@Model.NumeroCompte</p>
         </div>
 
         <div>
-            <p class="text-sm text-gray-500">Account ID</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Account ID</p>
             <p class="font-semibold">@Model.IdAccount</p>
         </div>
 
         <div>
-            <p class="text-sm text-gray-500">User ID</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">User ID</p>
             <p class="font-semibold">@Model.IdUser</p>
         </div>
 
-        <div class="border-t border-gray-200 pt-4 mt-4">
-            <h2 class="text-lg font-bold text-gray-800">
+        <div class="border-t border-slate-200 dark:border-slate-700 pt-4 mt-4">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">
               Account Owner
             </h2>
         </div>
 
         <div>
-            <p class="text-sm text-gray-500">First Name</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">First Name</p>
             <p class="font-semibold">@Model.Prenom</p>
         </div>
 
         <div>
-            <p class="text-sm text-gray-500">Last Name</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Last Name</p>
             <p class="font-semibold">@Model.Nom</p>
         </div>
 
         <div>
-            <p class="text-sm text-gray-500">Email</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Email</p>
             <p class="font-semibold">@Model.Email</p>
         </div>
 
         <div>
-            <p class="text-sm text-gray-500">Account Type</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Account Type</p>
             <p class="font-semibold">@Model.TypeAccount</p>
         </div>
 
         <div>
-            <p class="text-sm text-gray-500">Balance</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Balance</p>
             <p class="font-semibold">@Model.Solde @Model.Devise</p>
         </div>
 
         <div>
-            <p class="text-sm text-gray-500">Status</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Status</p>
             <p class="font-semibold">@Model.Statut</p>
         </div>
 
@@ -108,19 +108,19 @@
     </form>
    }
         <div>
-            <p class="text-sm text-gray-500">Creation Date</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Creation Date</p>
             <p class="font-semibold">
                 @Model.DateCreation.ToString("dd/MM/yyyy")
             </p>
         </div>
 
-        <div class="border-t border-gray-200 pt-4 mt-4">
+        <div class="border-t border-slate-200 dark:border-slate-700 pt-4 mt-4">
 
-           <h2 class="text-lg font-semibold text-gray-800 mb-3">
+           <h2 class="text-lg font-semibold text-slate-900 dark:text-white mb-3">
              Danger Zone
            </h2>
 
-           <p class="text-sm text-gray-500 mb-4">
+           <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">
               This action will close and hide the account
                without permanently deleting its data.
            </p>
