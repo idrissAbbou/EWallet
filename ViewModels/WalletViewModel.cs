@@ -13,4 +13,35 @@ public class WalletViewModel
   public string? Statut { get; set; }
 
   public DateTime DateCreation { get; set; }
+
+ // Transaction dashboard data
+    public List<WalletTransactionViewModel> RecentTransactions { get; set; } = new();
+
+    public List<MonthlyTransactionSummaryViewModel> MonthlySummary { get; set; } = new();
+}
+
+public class WalletTransactionViewModel
+{
+    public string Reference { get; set; } = "";
+
+    public decimal Amount { get; set; }
+
+    public DateTime Date { get; set; }
+
+    public string Type { get; set; } = "";
+
+    public string Status { get; set; } = "";
+
+    public bool IsIncoming { get; set; }
+}
+
+public class MonthlyTransactionSummaryViewModel
+{
+    public int Year { get; set; }
+
+    public int Month { get; set; }
+
+    public decimal Income { get; set; }
+
+    public decimal Expenses { get; set; }
 }
