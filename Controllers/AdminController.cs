@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EWallet.Data.Repositories;
+using EWallet.Models;
 
 namespace EWallet.Controllers;
 
@@ -8,16 +9,42 @@ namespace EWallet.Controllers;
 public class AdminController : Controller
 {
     private readonly AccountRepository _accountRepository;
- 
-    public AdminController(AccountRepository accountRepository)
-    {
-        _accountRepository = accountRepository;
-    }
+    private readonly CategoryRepository _categoryRepository;
+
+    public AdminController(
+    AccountRepository accountRepository,
+    CategoryRepository categoryRepository)
+{
+    _accountRepository = accountRepository;
+    _categoryRepository = categoryRepository;
+}
  
     public IActionResult Index()
     {
         return Content($"Welcome Admin: {User.Identity?.Name}");
     }
+    public async Task<IActionResult> Categories()
+{
+    var categories = await _categoryRepository.GetAllAsync();
+
+    return View(categories);
+}
+    [HttpGet]
+    public IActionResult CreateCategory()
+{
+        return View();
+}
+    
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateCategory(Category category)
+{
+    int id = await _categoryRepository.CreateAsync(category);
+
+    TempData["Success"] = "Category created successfully.";
+
+    return RedirectToAction(nameof(Categories));
+}
 
     public async Task<IActionResult> Accounts(int page = 1)
     {
