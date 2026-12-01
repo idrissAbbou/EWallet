@@ -1,4 +1,5 @@
 ﻿using EWallet.Models;
+using Microsoft.Data.SqlClient;
 
 namespace EWallet.Data.Repositories;
 
@@ -37,4 +38,37 @@ public class CategoryRepository
 
     return categories;
   }
+
+public async Task<Category?> GetByIdAsync(int id)
+{
+    const string query = @"
+        SELECT id_categorie, nom_categorie,
+               type_categorie, description
+        FROM Categories
+        WHERE id_categorie = @Id";
+
+    await using var conn = _connectionFactory.CreateConnection();
+    await conn.OpenAsync();
+
+    await using var cmd = new SqlCommand(query, conn);
+    cmd.Parameters.AddWithValue("@Id", id);
+
+    await using var reader = await cmd.ExecuteReaderAsync();
+
+    if (await reader.ReadAsync())
+    {
+        return new Category
+        {
+            IdCategorie = reader.GetInt32(0),
+            NomCategorie = reader.GetString(1),
+            TypeCategorie = reader.GetString(2),
+            Description = reader.IsDBNull(3)
+                ? null
+                : reader.GetString(3)
+        };
+    }
+
+    return null;
+}
+
 }
