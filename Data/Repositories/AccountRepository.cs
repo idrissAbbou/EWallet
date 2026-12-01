@@ -91,45 +91,56 @@ public class AccountRepository
         };
     }
 
-    // GET ALL ACCOUNTS WITH PAGINATION
-    public async Task<List<Account>> GetAllAsync(
+    // GET ALL ACCOUNTS WITH PAGINATION + SEARCH + SORT
+    public async Task<List<AccountListItemViewModel>> GetAllAsync(
         int page = 1,
-        int pageSize = 10)
+        int pageSize = 10,
+        string search = "",
+        string sort = "")
     {
-        var accounts = new List<Account>();
+        var accounts = new List<AccountListItemViewModel>();
 
-        if (page < 1)
-            page = 1;
+        page = Math.Max(1, page);
+        pageSize = Math.Max(1, pageSize);
+        search = search?.Trim() ?? "";
 
-        if (pageSize < 1)
-            pageSize = 10;
+        string orderBy = sort switch
+        {
+            "az" => "u.Nom ASC, u.Prenom ASC, a.IdAccount DESC",
+            "za" => "u.Nom DESC, u.Prenom DESC, a.IdAccount DESC",
+            _ => "a.IdAccount DESC"
+        };
 
-        const string query = @"
-            SELECT
-                IdAccount,
-                IdUser,
-                NumeroCompte,
-                TypeAccount,
-                Solde,
-                Devise,
-                DateCreation,
-                Statut
-            FROM dbo.Accounts
-            WHERE is_deleted = 0
-            ORDER BY IdAccount DESC
+        string query = $@"
+            SELECT a.IdAccount, a.IdUser, a.NumeroCompte,
+                   a.TypeAccount, a.Solde, a.Devise,
+                   a.DateCreation, a.Statut,
+                   u.Nom, u.Prenom
+            FROM dbo.Accounts a
+            LEFT JOIN dbo.AspNetUsers u ON a.IdUser = u.Id
+            WHERE a.is_deleted = 0
+              AND (
+                  @Search = ''
+                  OR CHARINDEX(@Search, CONCAT(
+                      COALESCE(u.Nom, ''), ' ',
+                      COALESCE(u.Prenom, '')
+                  )) > 0
+                  OR CHARINDEX(@Search, CONCAT(
+                      COALESCE(u.Prenom, ''), ' ',
+                      COALESCE(u.Nom, '')
+                  )) > 0
+              )
+            ORDER BY {orderBy}
             OFFSET @Offset ROWS
-            FETCH NEXT @PageSize ROWS ONLY;
-        ";
+            FETCH NEXT @PageSize ROWS ONLY";
 
         int offset = (page - 1) * pageSize;
 
-        await using var connection =
-            _connectionFactory.CreateConnection();
-
+        await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
         await using var command = new SqlCommand(query, connection);
-
+        command.Parameters.AddWithValue("@Search", search);
         command.Parameters.AddWithValue("@Offset", offset);
         command.Parameters.AddWithValue("@PageSize", pageSize);
 
@@ -137,7 +148,7 @@ public class AccountRepository
 
         while (await reader.ReadAsync())
         {
-            accounts.Add(new Account
+            accounts.Add(new AccountListItemViewModel
             {
                 IdAccount = reader.GetInt32(0),
                 IdUser = reader.GetInt32(1),
@@ -146,7 +157,9 @@ public class AccountRepository
                 Solde = reader.GetDecimal(4),
                 Devise = reader.GetString(5),
                 DateCreation = reader.GetDateTime(6),
-                Statut = reader.GetString(7)
+                Statut = reader.GetString(7),
+                Nom = reader.IsDBNull(8) ? "" : reader.GetString(8),
+                Prenom = reader.IsDBNull(9) ? "" : reader.GetString(9)
             });
         }
 
@@ -317,22 +330,33 @@ public class AccountRepository
     }
 
     // GET TOTAL ACCOUNTS COUNT FOR PAGINATION
-    public async Task<int> GetTotalCountAsync()
+    public async Task<int> GetTotalCountAsync(string search = "")
     {
+        search = search?.Trim() ?? "";
+
         const string query = @"
             SELECT COUNT(*)
-            FROM dbo.Accounts
-            WHERE is_deleted = 0;
-        ";
+            FROM dbo.Accounts a
+            LEFT JOIN dbo.AspNetUsers u ON a.IdUser = u.Id
+            WHERE a.is_deleted = 0
+              AND (
+                  @Search = ''
+                  OR CHARINDEX(@Search, CONCAT(
+                      COALESCE(u.Nom, ''), ' ',
+                      COALESCE(u.Prenom, '')
+                  )) > 0
+                  OR CHARINDEX(@Search, CONCAT(
+                      COALESCE(u.Prenom, ''), ' ',
+                      COALESCE(u.Nom, '')
+                  )) > 0
+              )";
 
-        await using var connection =
-            _connectionFactory.CreateConnection();
-
+        await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
         await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@Search", search);
 
-        return Convert.ToInt32(
-            await command.ExecuteScalarAsync());
+        return Convert.ToInt32(await command.ExecuteScalarAsync());
     }
 }

@@ -1,4 +1,3 @@
-
 @using EWallet.Models
 @using Microsoft.AspNetCore.Identity
 @inject UserManager<ApplicationUser> UserManager
@@ -15,35 +14,45 @@
 
     <title>@ViewData["Title"] - EWallet Admin</title>
 
+    <script>
+        const theme = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle(
+            "dark", theme === "dark" || (!theme && prefersDark)
+        );
+    </script>
+
     <script src="https://cdn.jsdelivr.net/npm/@@tailwindcss/browser@4"></script>
+
+    <style type="text/tailwindcss">
+        @@custom-variant dark (&:where(.dark, .dark *));
+    </style>
+
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
 </head>
 
-<body class="min-h-screen admin-body">
+<body class="min-h-screen admin-body bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-white">
 
     <!-- ADMIN NAVBAR -->
-    <header class="bg-white border-b border-gray-200 shadow-sm">
+    <header class="bg-white border-b border-gray-200 shadow-sm dark:border-slate-800 dark:bg-slate-900">
 
         <nav class="w-full px-6 py-5 flex flex-wrap items-center justify-between gap-4">
 
             <!-- LEFT NAVIGATION -->
             <div class="flex flex-wrap items-center gap-3">
 
-                <!-- BRAND -->
                 <a asp-controller="Home"
                    asp-action="Index"
                    class="font-bold mr-3 admin-brand">
                     EWallet
                 </a>
 
-                <!-- HOME -->
                 <a asp-controller="Home"
                    asp-action="Index"
                    class="px-4 py-2 rounded-xl font-medium transition-colors admin-nav-link">
                     Home
                 </a>
 
-                <!-- ACCOUNTS -->
                 <a asp-controller="Admin"
                    asp-action="Accounts"
                    class="px-4 py-2 rounded-xl font-medium transition-colors admin-nav-link">
@@ -55,7 +64,12 @@
             <!-- RIGHT NAVIGATION -->
             <div class="flex flex-wrap items-center gap-3">
 
-                <!-- ADMIN NAME -->
+                <button id="theme-toggle" type="button"
+                        aria-label="Toggle theme"
+                        class="rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+                    <span id="theme-label"></span>
+                </button>
+
                 <span class="px-3 py-2 font-medium admin-user-name">
                     @if (adminUser != null)
                     {
@@ -67,7 +81,6 @@
                     }
                 </span>
 
-                <!-- LOGOUT -->
                 <form asp-area="Identity"
                       asp-page="/Account/Logout"
                       asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })"
@@ -91,5 +104,25 @@
         @RenderBody()
     </main>
 
+    <script>
+        const toggle = document.getElementById("theme-toggle");
+        const label = document.getElementById("theme-label");
+
+        function updateLabel() {
+            const dark = document.documentElement.classList.contains("dark");
+            label.textContent = dark ? "☀ Light Mode" : "☾ Dark Mode";
+            toggle.setAttribute("aria-pressed", String(dark));
+        }
+
+        toggle.addEventListener("click", () => {
+            const dark = document.documentElement.classList.toggle("dark");
+            localStorage.setItem("theme", dark ? "dark" : "light");
+            updateLabel();
+        });
+
+        updateLabel();
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

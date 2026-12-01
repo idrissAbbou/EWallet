@@ -1,4 +1,3 @@
-
 using System.Security.Claims;
 using EWallet.Data.Repositories;
 using EWallet.Models;
@@ -14,17 +13,21 @@ public class WalletController : Controller
 {
     private readonly AccountRepository _accountRepository;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly TransactionRepository _transactionRepository;
 
     public WalletController(
         AccountRepository accountRepository,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        TransactionRepository transactionRepository)
     {
         _accountRepository = accountRepository;
         _userManager = userManager;
+        _transactionRepository = transactionRepository;
     }
 
     public async Task<IActionResult> Index()
     {
+        // Get the authenticated user ID
         var userIdValue =
             User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -36,8 +39,10 @@ public class WalletController : Controller
         if (user == null)
             return Forbid();
 
+        // Get the client's wallet
         var account = await _accountRepository.GetByUserIdAsync(userId);
 
+        // Return an empty wallet if the client has no account
         if (account == null)
         {
             return View(new WalletViewModel
@@ -52,6 +57,14 @@ public class WalletController : Controller
             });
         }
 
+        // Get transaction data for this account
+        var recentTransactions =
+            await _transactionRepository.GetRecentByAccountIdAsync(account.IdAccount);
+
+        var monthlySummary =
+            await _transactionRepository.GetMonthlySummaryAsync(account.IdAccount);
+
+        // Build the wallet dashboard ViewModel
         var model = new WalletViewModel
         {
             HasAccount = true,
@@ -65,7 +78,9 @@ public class WalletController : Controller
             Email = user.Email ?? string.Empty,
             UserName = user.UserName ?? string.Empty,
             PhoneNumber = user.PhoneNumber,
-            UserDateCreation = user.DateCreation
+            UserDateCreation = user.DateCreation,
+            RecentTransactions = recentTransactions,
+            MonthlySummary = monthlySummary
         };
 
         return View(model);

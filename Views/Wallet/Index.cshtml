@@ -1,213 +1,984 @@
 
 @model EWallet.ViewModels.WalletViewModel
+@using System.Globalization
+@using System.Text
 
 @{
     ViewData["Title"] = "My Wallet";
-    ViewData["FullWidth"] = true;
+    Layout = "_WalletLayout";
+
+    var today = DateTime.UtcNow;
+
+    var months = Enumerable.Range(0, 6)
+        .Select(i => new DateTime(today.Year, today.Month, 1)
+            .AddMonths(i - 5))
+        .ToList();
+
+    var chartData = months.Select(date =>
+    {
+        var summary = Model.MonthlySummary.FirstOrDefault(
+            x => x.Year == date.Year && x.Month == date.Month);
+
+        return new
+        {
+            Label = date.ToString("MMM yyyy", CultureInfo.InvariantCulture),
+            ShortLabel = date.ToString("MMM", CultureInfo.InvariantCulture),
+            Income = summary?.Income ?? 0m,
+            Expenses = summary?.Expenses ?? 0m
+        };
+    }).ToList();
+
+    decimal totalIncome = chartData.Sum(x => x.Income);
+    decimal totalExpenses = chartData.Sum(x => x.Expenses);
+    decimal netFlow = totalIncome - totalExpenses;
+
+    decimal maxAmount = chartData.Max(
+        x => Math.Max(x.Income, x.Expenses));
+
+    decimal chartMaximum = maxAmount > 0
+        ? maxAmount * 1.2m
+        : 100m;
+
+    const double chartTop = 30;
+    const double chartBottom = 190;
+    const double chartHeight = chartBottom - chartTop;
+
+    string SvgNumber(double number) =>
+        number.ToString("0.##", CultureInfo.InvariantCulture);
+
+    double ChartX(int index) => 85 + index * 92;
+
+    double ChartY(decimal amount) =>
+        chartBottom - (double)(amount / chartMaximum) * chartHeight;
+
+    string SmoothPath(List<decimal> values)
+    {
+        if (values.Count == 0)
+            return "";
+
+        var path = new StringBuilder();
+
+        path.Append(
+            $"M {SvgNumber(ChartX(0))} {SvgNumber(ChartY(values[0]))}");
+
+        for (int i = 1; i < values.Count; i++)
+        {
+            double x0 = ChartX(i - 1);
+            double y0 = ChartY(values[i - 1]);
+
+            double x1 = ChartX(i);
+            double y1 = ChartY(values[i]);
+
+            double control = (x1 - x0) * 0.4;
+
+            path.Append(
+                $" C {SvgNumber(x0 + control)} {SvgNumber(y0)}" +
+                $" {SvgNumber(x1 - control)} {SvgNumber(y1)}" +
+                $" {SvgNumber(x1)} {SvgNumber(y1)}");
+        }
+
+        return path.ToString();
+    }
+
+    var incomePath = SmoothPath(
+        chartData.Select(x => x.Income).ToList());
+
+    var expensesPath = SmoothPath(
+        chartData.Select(x => x.Expenses).ToList());
+
+    var incomeArea = incomePath +
+        $" L {SvgNumber(ChartX(5))} {SvgNumber(chartBottom)}" +
+        $" L {SvgNumber(ChartX(0))} {SvgNumber(chartBottom)} Z";
+
+    var expensesArea = expensesPath +
+        $" L {SvgNumber(ChartX(5))} {SvgNumber(chartBottom)}" +
+        $" L {SvgNumber(ChartX(0))} {SvgNumber(chartBottom)} Z";
 }
 
-<link rel="stylesheet" href="~/css/wallet.css" asp-append-version="true" />
+<div class="space-y-5">
 
-<div class="wallet-dashboard">
-    <div class="dashboard-container">
+    <!-- DASHBOARD HEADING -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
 
-        <!-- HEADER -->
-        <div class="mb-4">
-            <p class="dashboard-label text-uppercase mb-2">
-                CLIENT DASHBOARD
-            </p>
-
-            <h2 class="dashboard-title mb-2">
-                Welcome, @Model.Prenom @Model.Nom
+        <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+                Financial Dashboard
             </h2>
 
-            <p class="text-muted mb-0">
-                View your balance and manage your account information.
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Your financial overview and recent activity
             </p>
         </div>
 
-        @if (!Model.HasAccount)
-        {
-            <!-- NO WALLET -->
-            <div class="alert alert-warning rounded-4">
-                <h5 class="fw-bold">Wallet not available</h5>
-                <p class="mb-0">
-                    Your wallet has not been created yet.
-                    Please contact the administrator.
-                </p>
-            </div>
-        }
-        else
-        {
-            <div class="row g-4">
+        <span class="rounded-xl border border-slate-200
+                     bg-white px-4 py-2 text-xs font-semibold
+                     text-slate-700 shadow-sm
+                     dark:border-white/10 dark:bg-[#171c30]
+                     dark:text-slate-300">
+            Last 6 Months
+        </span>
+    </div>
 
-                <!-- BALANCE CARD -->
-                <div class="col-lg-7">
-                    <div class="card border-0 wallet-card text-white h-100">
-                        <div class="card-body p-4">
+    @if (!Model.HasAccount)
+    {
+        <section class="rounded-3xl border border-amber-200
+                        bg-white p-8 shadow-sm
+                        dark:border-amber-500/20 dark:bg-[#171c30]">
 
-                            <p class="mb-2 opacity-75">
-                                Available Balance
+            <h3 class="font-bold text-slate-900 dark:text-white">
+                Wallet not available
+            </h3>
+
+            <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                Your wallet has not been created yet.
+                Please contact the administrator.
+            </p>
+        </section>
+    }
+    else
+    {
+        <!-- TOP OVERVIEW -->
+        <div class="grid gap-5 xl:grid-cols-3">
+
+            <!-- AVAILABLE BALANCE -->
+            <section class="relative overflow-hidden rounded-3xl
+                            border border-slate-200 bg-white p-6
+                            shadow-sm transition-all duration-300
+                            hover:-translate-y-1 hover:shadow-lg
+                            dark:border-white/10 dark:bg-[#171c30]
+                            dark:shadow-none xl:col-span-2">
+
+                <div class="pointer-events-none absolute -right-20
+                            -top-24 h-64 w-64 rounded-full
+                            bg-blue-100/70 blur-3xl
+                            dark:bg-blue-600/10">
+                </div>
+
+                <div class="relative">
+
+                    <div class="flex items-start justify-between gap-4">
+
+                        <div>
+                            <p class="text-xs font-semibold
+                                      text-slate-500 dark:text-slate-400">
+                                YOUR ACCOUNT
                             </p>
 
-                            <h1 class="display-5 fw-bold mb-3 wallet-balance">
-                                @Model.Solde.ToString("N2")
-                                <span class="fs-4 wallet-balance">
-                                    @Model.Devise
-                                </span>
-                            </h1>
+                            <h3 class="mt-2 text-lg font-bold
+                                       text-slate-900 dark:text-white">
+                                Available Balance
+                            </h3>
+                        </div>
 
-                            <hr class="border-light opacity-25" />
+                        <span class="rounded-full px-3 py-1
+                                     text-xs font-semibold
+                            @(Model.Statut == "Active"
+                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                : "bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400")">
+                            @Model.Statut
+                        </span>
+                    </div>
 
-                            <div class="d-flex justify-content-between align-items-end gap-3">
+                    <div class="mt-8 flex flex-wrap items-baseline gap-3">
 
-                                <div>
-                                    <small class="opacity-75">
-                                        Account Number
-                                    </small>
-                                    <div class="fw-semibold text-break">
-                                        @Model.NumeroCompte
-                                    </div>
-                                </div>
+                        <span class="text-4xl font-extrabold
+                                     tracking-tight text-slate-950
+                                     dark:text-white sm:text-5xl">
+                            @Model.Solde.ToString("N2")
+                        </span>
 
-                                <div class="d-flex flex-column align-items-center gap-2">
-                                    <small class="opacity-75">
-                                        Status
-                                    </small>
+                        <span class="text-lg font-bold
+                                     text-blue-600 dark:text-blue-400">
+                            @Model.Devise
+                        </span>
+                    </div>
 
-                                    <span class="badge rounded-pill px-3 py-2
-                                        @(Model.Statut == "Active" ? "bg-success" :
-                                          Model.Statut == "Blocked" ? "bg-danger" :
-                                          "bg-secondary")">
-                                        @Model.Statut
-                                    </span>
-                                </div>
+                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                        Your current wallet balance
+                    </p>
 
-                            </div>
+                    <div class="mt-8 grid gap-5 border-t
+                                border-slate-200 pt-5
+                                dark:border-white/10 sm:grid-cols-2">
+
+                        <div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                Account Number
+                            </p>
+
+                            <p class="mt-2 break-all text-sm font-bold
+                                      text-slate-900 dark:text-white">
+                                @Model.NumeroCompte
+                            </p>
+                        </div>
+
+                        <div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                Created On
+                            </p>
+
+                            <p class="mt-2 text-sm font-bold
+                                      text-slate-900 dark:text-white">
+                                @Model.DateCreation.ToString("dd/MM/yyyy")
+                            </p>
                         </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- ACCOUNT INFORMATION -->
-                <div class="col-lg-5">
-                    <div class="card info-card h-100">
-                        <div class="card-body p-4">
+            <!-- VIRTUAL WALLET -->
+            <section class="rounded-3xl border border-slate-200
+                            bg-white p-5 shadow-sm
+                            dark:border-white/10 dark:bg-[#171c30]
+                            dark:shadow-none">
 
-                            <h5 class="section-title mb-4">
-                                Account Information
-                            </h5>
+                <div class="mb-5 flex items-center justify-between">
 
-                            <div class="mb-3">
-                                <small class="text-muted">
-                                    Account Type
-                                </small>
-                                <div class="fw-semibold">
-                                    Wallet
-                                </div>
-                            </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">
+                        My Wallet Card
+                    </h3>
 
-                            <div class="mb-3">
-                                <small class="text-muted">
-                                    Currency
-                                </small>
-                                <div class="fw-semibold">
-                                    @Model.Devise
-                                </div>
-                            </div>
-
-                            <div>
-                                <small class="text-muted">
-                                    Creation Date
-                                </small>
-                                <div class="fw-semibold">
-                                    @Model.DateCreation.ToString("dd/MM/yyyy")
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">
+                        Digital
+                    </span>
                 </div>
 
-            </div>
-        }
+                <div class="relative flex min-h-52 flex-col
+                            justify-between overflow-hidden
+                            rounded-2xl bg-gradient-to-br
+                            from-blue-500 via-indigo-600
+                            to-violet-700 p-5 text-white
+                            shadow-lg shadow-indigo-500/20">
 
-        <!-- PERSONAL PROFILE -->
-        <div class="card info-card mt-4">
-            <div class="card-body p-4">
+                    <div class="pointer-events-none absolute -right-10
+                                -top-10 h-40 w-40 rounded-full
+                                bg-white/10 blur-2xl">
+                    </div>
 
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                    <div class="relative flex items-center justify-between">
 
-                    <h5 class="section-title mb-0">
-                        Personal Profile
-                    </h5>
+                        <span class="text-xl font-black">
+                            EWallet
+                        </span>
 
-                    <a asp-area="Identity"
-                       asp-page="/Account/Manage/Index"
-                       class="edit-profile-btn">
-                        Edit Profile
-                    </a>
+                        <span class="rounded-full bg-white/20
+                                     px-3 py-1 text-xs">
+                            Virtual
+                        </span>
+                    </div>
 
+                    <div class="relative">
+                        <p class="text-xs text-white/75">
+                            Wallet Account
+                        </p>
+
+                        <p class="mt-2 break-all text-sm
+                                  font-bold tracking-wide">
+                            @Model.NumeroCompte
+                        </p>
+                    </div>
+
+                    <div class="relative flex justify-between
+                                text-xs text-white/90">
+                        <span>@Model.Devise</span>
+                        <span>@Model.Statut</span>
+                    </div>
                 </div>
-
-                <div class="row g-4">
-
-                    <!-- FULL NAME -->
-                    <div class="col-md-4">
-                        <small class="text-muted">
-                            Full Name
-                        </small>
-                        <div class="profile-value">
-                            @Model.Prenom @Model.Nom
-                        </div>
-                    </div>
-
-                    <!-- EMAIL -->
-                    <div class="col-md-4">
-                        <small class="text-muted">
-                            Email
-                        </small>
-                        <div class="profile-value">
-                            @Model.Email
-                        </div>
-                    </div>
-
-                    <!-- USERNAME -->
-                    <div class="col-md-4">
-                        <small class="text-muted">
-                            Username
-                        </small>
-                        <div class="profile-value">
-                            @Model.UserName
-                        </div>
-                    </div>
-
-                    <!-- PHONE NUMBER -->
-                    <div class="col-md-4">
-                        <small class="text-muted">
-                            Phone Number
-                        </small>
-                        <div class="profile-value">
-                            @(string.IsNullOrWhiteSpace(Model.PhoneNumber)
-                                ? "Not provided"
-                                : Model.PhoneNumber)
-                        </div>
-                    </div>
-
-                    <!-- REGISTRATION DATE -->
-                    <div class="col-md-4">
-                        <small class="text-muted">
-                            Registration Date
-                        </small>
-                        <div class="profile-value">
-                            @(Model.UserDateCreation == default
-                                ? "Not available"
-                                : Model.UserDateCreation.ToString("dd/MM/yyyy"))
-                        </div>
-                    </div>
-
-                </div>
-            </div>
+            </section>
         </div>
 
-    </div>
+        <!-- FINANCIAL STATISTICS -->
+        <div class="grid gap-4 sm:grid-cols-3">
+
+            <!-- INCOME -->
+            <section class="rounded-3xl border border-slate-200
+                            bg-white p-5 shadow-sm
+                            dark:border-white/10 dark:bg-[#171c30]
+                            dark:shadow-none">
+
+                <div class="flex items-center justify-between">
+
+                    <p class="text-xs font-semibold
+                              text-slate-500 dark:text-slate-400">
+                        Total Income
+                    </p>
+
+                    <span class="flex h-9 w-9 items-center
+                                 justify-center rounded-xl
+                                 bg-blue-100 font-bold text-blue-600
+                                 dark:bg-blue-500/10 dark:text-blue-400">
+                        +
+                    </span>
+                </div>
+
+                <p class="mt-4 text-2xl font-extrabold
+                          text-blue-600 dark:text-blue-400">
+                    @totalIncome.ToString("N2")
+                    <span class="text-xs font-medium">@Model.Devise</span>
+                </p>
+
+                <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    Completed incoming transactions
+                </p>
+            </section>
+
+            <!-- EXPENSES -->
+            <section class="rounded-3xl border border-slate-200
+                            bg-white p-5 shadow-sm
+                            dark:border-white/10 dark:bg-[#171c30]
+                            dark:shadow-none">
+
+                <div class="flex items-center justify-between">
+
+                    <p class="text-xs font-semibold
+                              text-slate-500 dark:text-slate-400">
+                        Total Expenses
+                    </p>
+
+                    <span class="flex h-9 w-9 items-center
+                                 justify-center rounded-xl
+                                 bg-pink-100 font-bold text-pink-600
+                                 dark:bg-pink-500/10 dark:text-pink-400">
+                        -
+                    </span>
+                </div>
+
+                <p class="mt-4 text-2xl font-extrabold
+                          text-pink-600 dark:text-pink-400">
+                    @totalExpenses.ToString("N2")
+                    <span class="text-xs font-medium">@Model.Devise</span>
+                </p>
+
+                <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    Completed outgoing transactions
+                </p>
+            </section>
+
+            <!-- NET FLOW -->
+            <section class="rounded-3xl border border-slate-200
+                            bg-white p-5 shadow-sm
+                            dark:border-white/10 dark:bg-[#171c30]
+                            dark:shadow-none">
+
+                <div class="flex items-center justify-between">
+
+                    <p class="text-xs font-semibold
+                              text-slate-500 dark:text-slate-400">
+                        Net Flow
+                    </p>
+
+                    <span class="flex h-9 w-9 items-center
+                                 justify-center rounded-xl
+                                 bg-violet-100 font-bold text-violet-600
+                                 dark:bg-violet-500/10 dark:text-violet-400">
+                        ≈
+                    </span>
+                </div>
+
+                <p class="mt-4 text-2xl font-extrabold
+                          @(netFlow >= 0
+                            ? "text-violet-600 dark:text-violet-400"
+                            : "text-rose-600 dark:text-rose-400")">
+                    @netFlow.ToString("N2")
+                    <span class="text-xs font-medium">@Model.Devise</span>
+                </p>
+
+                <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    Income minus expenses
+                </p>
+            </section>
+        </div>
+
+        <!-- ANALYTICS -->
+        <div class="grid gap-5 xl:grid-cols-3">
+
+            <!-- NEUROBANK STYLE FINANCIAL OVERVIEW -->
+            <section class="relative overflow-hidden rounded-3xl
+                            border border-slate-200 bg-white p-6
+                            shadow-sm dark:border-white/10
+                            dark:bg-[#101629] dark:shadow-none
+                            xl:col-span-2">
+
+                <!-- HEADER -->
+                <div class="flex items-start justify-between gap-4">
+
+                    <div>
+                        <h3 class="text-lg font-bold
+                                   text-slate-900 dark:text-white">
+                            Balance Overview
+                        </h3>
+
+                        <p class="mt-1 text-xs text-slate-500
+                                  dark:text-slate-400">
+                            Income and expenses over the last six months
+                        </p>
+                    </div>
+
+                    <span class="flex h-9 w-9 shrink-0
+                                 items-center justify-center
+                                 rounded-xl border border-slate-200
+                                 bg-slate-50 text-slate-600
+                                 dark:border-white/10
+                                 dark:bg-[#191f35]
+                                 dark:text-slate-300">
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="18" height="18"
+                             viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+                            <path d="M7 17 17 7M8 7h9v9" />
+                        </svg>
+                    </span>
+                </div>
+
+                <!-- BALANCE ABOVE CHART -->
+                <div class="mt-6 flex flex-wrap items-center gap-4">
+
+                    <div class="text-3xl font-extrabold
+                                text-slate-950 dark:text-white">
+                        @Model.Solde.ToString("N2")
+
+                        <span class="text-base font-semibold
+                                     text-blue-600 dark:text-blue-400">
+                            @Model.Devise
+                        </span>
+                    </div>
+
+                    <span class="rounded-full bg-blue-100
+                                 px-3 py-1 text-xs font-semibold
+                                 text-blue-700
+                                 dark:bg-blue-500/10
+                                 dark:text-blue-300">
+                        Current Balance
+                    </span>
+                </div>
+
+                <!-- FINANCIAL TAGS -->
+                <div class="mt-4 flex flex-wrap gap-2">
+
+                    <span class="rounded-lg border border-slate-200
+                                 bg-slate-100 px-3 py-2
+                                 text-xs font-semibold text-slate-700
+                                 dark:border-white/10
+                                 dark:bg-[#252b40]
+                                 dark:text-slate-300">
+                        @Model.RecentTransactions.Count recent transactions
+                    </span>
+
+                    <span class="rounded-lg border border-slate-200
+                                 bg-slate-100 px-3 py-2
+                                 text-xs font-semibold text-slate-700
+                                 dark:border-white/10
+                                 dark:bg-[#252b40]
+                                 dark:text-slate-300">
+                        Last 6 months
+                    </span>
+                </div>
+
+                @if (maxAmount > 0)
+                {
+                    <!-- CHART CONTAINER -->
+                    <div class="relative mt-6 overflow-hidden
+                                rounded-2xl border border-blue-100
+                                bg-gradient-to-b from-blue-50
+                                to-white p-4
+                                dark:border-blue-500/10
+                                dark:from-[#101d3d]
+                                dark:to-[#101629]">
+
+                        <!-- BACKGROUND GLOW -->
+                        <div class="pointer-events-none absolute
+                                    inset-x-10 bottom-0 h-32
+                                    rounded-full bg-blue-500/10
+                                    blur-3xl">
+                        </div>
+
+                        <!-- LEGEND -->
+                        <div class="relative mb-4 flex items-center
+                                    gap-5 text-xs font-semibold">
+
+                            <span class="flex items-center gap-2
+                                         text-blue-700 dark:text-blue-300">
+
+                                <span class="h-2.5 w-2.5
+                                             rounded-full bg-blue-500">
+                                </span>
+
+                                Income
+                            </span>
+
+                            <span class="flex items-center gap-2
+                                         text-pink-700 dark:text-pink-300">
+
+                                <span class="h-2.5 w-2.5
+                                             rounded-full bg-pink-500">
+                                </span>
+
+                                Expenses
+                            </span>
+                        </div>
+
+                        <!-- SVG CHART -->
+                        <div class="relative overflow-x-auto">
+
+                            <svg viewBox="0 0 600 245"
+                                 role="img"
+                                 aria-label="Income and expenses during the last six months"
+                                 class="mx-auto block h-auto w-full max-w-[650px]">
+
+                                <defs>
+                                    <linearGradient id="wallet-income-fill"
+                                                    x1="0" y1="0"
+                                                    x2="0" y2="1">
+
+                                        <stop offset="0%"
+                                              stop-color="#3b82f6"
+                                              stop-opacity="0.32" />
+
+                                        <stop offset="100%"
+                                              stop-color="#3b82f6"
+                                              stop-opacity="0" />
+                                    </linearGradient>
+
+                                    <linearGradient id="wallet-expenses-fill"
+                                                    x1="0" y1="0"
+                                                    x2="0" y2="1">
+
+                                        <stop offset="0%"
+                                              stop-color="#ec4899"
+                                              stop-opacity="0.15" />
+
+                                        <stop offset="100%"
+                                              stop-color="#ec4899"
+                                              stop-opacity="0" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- GRID AND Y AXIS -->
+                                @for (int i = 0; i <= 4; i++)
+                                {
+                                    double y = chartTop +
+                                        i * chartHeight / 4;
+
+                                    decimal value =
+                                        chartMaximum * (4 - i) / 4;
+
+                                    <line x1="75"
+                                          y1="@SvgNumber(y)"
+                                          x2="565"
+                                          y2="@SvgNumber(y)"
+                                          stroke-dasharray="4 6"
+                                          class="stroke-slate-200
+                                                 dark:stroke-blue-400/20" />
+
+                                    @Html.Raw(
+                                        $"<text x=\"65\" y=\"{SvgNumber(y + 4)}\" " +
+                                        "text-anchor=\"end\" font-size=\"11\" " +
+                                        "fill=\"#94a3b8\">" +
+                                        value.ToString("N0", CultureInfo.InvariantCulture) +
+                                        "</text>")
+                                }
+
+                                <!-- CURRENCY LABEL -->
+                                @Html.Raw(
+                                    "<text x=\"65\" y=\"15\" " +
+                                    "text-anchor=\"end\" font-size=\"11\" " +
+                                    "fill=\"#94a3b8\">" +
+                                    System.Net.WebUtility.HtmlEncode(Model.Devise) +
+                                    "</text>")
+
+                                <!-- GRADIENT AREAS -->
+                                <path d="@incomeArea"
+                                      fill="url(#wallet-income-fill)" />
+
+                                <path d="@expensesArea"
+                                      fill="url(#wallet-expenses-fill)" />
+
+                                <!-- INCOME LINE -->
+                                <path d="@incomePath"
+                                      fill="none"
+                                      stroke="#3b82f6"
+                                      stroke-width="4"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round" />
+
+                                <!-- EXPENSES LINE -->
+                                <path d="@expensesPath"
+                                      fill="none"
+                                      stroke="#ec4899"
+                                      stroke-width="3"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round" />
+
+                                <!-- INTERACTIVE POINTS AND MONTHS -->
+                                @for (int i = 0; i < chartData.Count; i++)
+                                {
+                                    var item = chartData[i];
+                                    double x = ChartX(i);
+
+                                    <circle cx="@SvgNumber(x)"
+                                            cy="@SvgNumber(ChartY(item.Income))"
+                                            r="5"
+                                            fill="#3b82f6"
+                                            stroke="#fff"
+                                            stroke-width="1.5">
+
+                                        <title>
+                                            @item.Label - Income:
+                                            @item.Income.ToString("N2") @Model.Devise
+                                        </title>
+                                    </circle>
+
+                                    <circle cx="@SvgNumber(x)"
+                                            cy="@SvgNumber(ChartY(item.Expenses))"
+                                            r="5"
+                                            fill="#ec4899"
+                                            stroke="#fff"
+                                            stroke-width="1.5">
+
+                                        <title>
+                                            @item.Label - Expenses:
+                                            @item.Expenses.ToString("N2") @Model.Devise
+                                        </title>
+                                    </circle>
+
+                                    @Html.Raw(
+                                        $"<text x=\"{SvgNumber(x)}\" y=\"225\" " +
+                                        "text-anchor=\"middle\" font-size=\"12\" " +
+                                        "fill=\"#94a3b8\">" +
+                                        System.Net.WebUtility.HtmlEncode(item.ShortLabel) +
+                                        "</text>")
+                                }
+                            </svg>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <!-- EMPTY STATE -->
+                    <div class="mt-6 flex min-h-56
+                                items-center justify-center
+                                rounded-2xl border border-dashed
+                                border-blue-200 bg-blue-50
+                                p-6 text-center
+                                dark:border-blue-500/20
+                                dark:bg-[#101d3d]">
+
+                        <div>
+                            <p class="font-semibold
+                                      text-slate-900 dark:text-white">
+                                No transaction data yet
+                            </p>
+
+                            <p class="mt-2 text-sm
+                                      text-slate-500 dark:text-slate-400">
+                                Your financial chart will appear here
+                                when completed transactions are available.
+                            </p>
+                        </div>
+                    </div>
+                }
+            </section>
+
+            <!-- ACCOUNT DETAILS -->
+            <section class="rounded-3xl border border-slate-200
+                            bg-white p-6 shadow-sm
+                            dark:border-white/10 dark:bg-[#171c30]
+                            dark:shadow-none">
+
+                <h3 class="text-lg font-bold
+                           text-slate-900 dark:text-white">
+                    Account Details
+                </h3>
+
+                <p class="mt-1 text-xs
+                          text-slate-500 dark:text-slate-400">
+                    Your wallet information
+                </p>
+
+                <div class="mt-6 space-y-5">
+
+                    <div class="flex items-center justify-between
+                                gap-3 border-b border-slate-200 pb-4
+                                dark:border-white/10">
+
+                        <span class="text-sm text-slate-500
+                                     dark:text-slate-400">
+                            Account Type
+                        </span>
+
+                        <span class="text-sm font-bold
+                                     text-slate-900 dark:text-white">
+                            Wallet
+                        </span>
+                    </div>
+
+                    <div class="flex items-center justify-between
+                                gap-3 border-b border-slate-200 pb-4
+                                dark:border-white/10">
+
+                        <span class="text-sm text-slate-500
+                                     dark:text-slate-400">
+                            Currency
+                        </span>
+
+                        <span class="text-sm font-bold
+                                     text-slate-900 dark:text-white">
+                            @Model.Devise
+                        </span>
+                    </div>
+
+                    <div class="flex items-center justify-between
+                                gap-3 border-b border-slate-200 pb-4
+                                dark:border-white/10">
+
+                        <span class="text-sm text-slate-500
+                                     dark:text-slate-400">
+                            Status
+                        </span>
+
+                        <span class="text-sm font-bold
+                            @(Model.Statut == "Active"
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-rose-600 dark:text-rose-400")">
+                            @Model.Statut
+                        </span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3">
+
+                        <span class="text-sm text-slate-500
+                                     dark:text-slate-400">
+                            Creation Date
+                        </span>
+
+                        <span class="text-sm font-bold
+                                     text-slate-900 dark:text-white">
+                            @Model.DateCreation.ToString("dd/MM/yyyy")
+                        </span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- RECENT TRANSACTIONS -->
+        <section class="overflow-hidden rounded-3xl border
+                        border-slate-200 bg-white shadow-sm
+                        dark:border-white/10 dark:bg-[#171c30]
+                        dark:shadow-none">
+
+            <div class="flex flex-wrap items-center
+                        justify-between gap-4 p-6">
+
+                <div>
+                    <h3 class="text-lg font-bold
+                               text-slate-900 dark:text-white">
+                        Recent Transactions
+                    </h3>
+
+                    <p class="mt-1 text-xs
+                              text-slate-500 dark:text-slate-400">
+                        Your latest financial activity
+                    </p>
+                </div>
+
+                <span class="rounded-xl bg-slate-100
+                             px-3 py-2 text-xs font-semibold
+                             text-slate-600
+                             dark:bg-[#222942] dark:text-slate-300">
+                    Latest Activity
+                </span>
+            </div>
+
+            @if (Model.RecentTransactions.Count == 0)
+            {
+                <div class="border-t border-slate-100
+                            px-6 py-14 text-center
+                            dark:border-white/10">
+
+                    <p class="font-semibold text-slate-900
+                              dark:text-white">
+                        No transactions available
+                    </p>
+
+                    <p class="mt-2 text-xs text-slate-500
+                              dark:text-slate-400">
+                        Your latest transactions will appear here.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+
+                    <table class="w-full text-left text-sm">
+
+                        <thead class="border-y border-slate-100
+                                      bg-slate-50/80 text-xs
+                                      text-slate-500
+                                      dark:border-white/10
+                                      dark:bg-[#12182b]
+                                      dark:text-slate-400">
+
+                            <tr>
+                                <th scope="col"
+                                    class="px-6 py-4 font-semibold">
+                                    Transaction
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-4 font-semibold">
+                                    Date
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-4 font-semibold">
+                                    Type
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-4 font-semibold">
+                                    Status
+                                </th>
+
+                                <th scope="col"
+                                    class="px-6 py-4 text-right font-semibold">
+                                    Amount
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var transaction in Model.RecentTransactions)
+                            {
+                                <tr class="border-b border-slate-100
+                                           transition-colors
+                                           hover:bg-blue-50/60
+                                           dark:border-white/5
+                                           dark:hover:bg-white/5">
+
+                                    <!-- TRANSACTION -->
+                                    <td class="px-6 py-4">
+
+                                        <div class="flex items-center gap-3">
+
+                                            <span class="flex h-10 w-10
+                                                         shrink-0 items-center
+                                                         justify-center rounded-xl
+                                                @(transaction.IsIncoming
+                                                    ? "bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400"
+                                                    : "bg-pink-100 text-pink-600 dark:bg-pink-500/10 dark:text-pink-400")">
+
+                                                @if (transaction.IsIncoming)
+                                                {
+                                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                                         width="18" height="18"
+                                                         viewBox="0 0 24 24"
+                                                         fill="none"
+                                                         stroke="currentColor"
+                                                         stroke-width="2"
+                                                         stroke-linecap="round"
+                                                         stroke-linejoin="round"
+                                                         aria-hidden="true">
+
+                                                        <path d="m7 7 10 10" />
+                                                        <path d="M7 12V7h5" />
+                                                        <path d="M12 17h5v-5" />
+                                                    </svg>
+                                                }
+                                                else
+                                                {
+                                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                                         width="18" height="18"
+                                                         viewBox="0 0 24 24"
+                                                         fill="none"
+                                                         stroke="currentColor"
+                                                         stroke-width="2"
+                                                         stroke-linecap="round"
+                                                         stroke-linejoin="round"
+                                                         aria-hidden="true">
+
+                                                        <path d="m7 17 10-10" />
+                                                        <path d="M12 7h5v5" />
+                                                        <path d="M7 12v5h5" />
+                                                    </svg>
+                                                }
+                                            </span>
+
+                                            <div>
+                                                <p class="font-bold
+                                                          text-slate-900
+                                                          dark:text-white">
+                                                    @(transaction.IsIncoming
+                                                        ? "Money Received"
+                                                        : "Money Sent")
+                                                </p>
+
+                                                <p class="mt-1 text-xs
+                                                          text-slate-500
+                                                          dark:text-slate-400">
+                                                    @transaction.Reference
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- DATE -->
+                                    <td class="px-5 py-4
+                                               text-slate-600
+                                               dark:text-slate-300">
+                                        @transaction.Date.ToString("dd/MM/yyyy")
+                                    </td>
+
+                                    <!-- TYPE -->
+                                    <td class="px-5 py-4">
+
+                                        <span class="rounded-lg bg-slate-100
+                                                     px-3 py-1.5
+                                                     text-xs font-semibold
+                                                     text-slate-700
+                                                     dark:bg-[#252d46]
+                                                     dark:text-slate-300">
+                                            @(transaction.IsIncoming
+                                                ? "Incoming"
+                                                : "Outgoing")
+                                        </span>
+                                    </td>
+
+                                    <!-- STATUS -->
+                                    <td class="px-5 py-4">
+
+                                        <span class="rounded-full px-3 py-1
+                                                     text-xs font-semibold
+                                            @(transaction.Status == "Completed"
+                                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                                : transaction.Status == "Pending"
+                                                    ? "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"
+                                                    : "bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400")">
+                                            @transaction.Status
+                                        </span>
+                                    </td>
+
+                                    <!-- AMOUNT -->
+                                    <td class="whitespace-nowrap
+                                               px-6 py-4 text-right font-bold
+                                        @(transaction.IsIncoming
+                                            ? "text-emerald-600 dark:text-emerald-400"
+                                            : "text-rose-600 dark:text-rose-400")">
+
+                                        @(transaction.IsIncoming ? "+" : "-")@transaction.Amount.ToString("N2")
+                                        @Model.Devise
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
 </div>
