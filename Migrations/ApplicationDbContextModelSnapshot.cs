@@ -473,7 +473,7 @@ namespace EWallet.Migrations
                         .IsRequired();
 
                     b.HasOne("EWallet.Models.Category", "Category")
-                        .WithMany()
+                        .WithMany("Transactions")
                         .HasForeignKey("IdCategorie")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -534,6 +534,11 @@ namespace EWallet.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("EWallet.Models.Category", b =>
+                {
+                    b.Navigation("Transactions");
                 });
 #pragma warning restore 612, 618
         }

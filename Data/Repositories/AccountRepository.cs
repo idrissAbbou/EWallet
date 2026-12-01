@@ -20,10 +20,11 @@ public class AccountRepository
             "EW" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant();
 
         const string query = @"
-            INSERT INTO Accounts (IdUser, NumeroCompte)
+            INSERT INTO Accounts (IdUser, NumeroCompte, TypeAccount, Solde, Devise, DateCreation, Statut, is_deleted)
             OUTPUT INSERTED.IdAccount
-            VALUES (@UserId, @AccountNumber);
+            VALUES (@UserId, @AccountNumber, 'Courant', 0, 'MAD', GETDATE(), 'Active', 0);
         ";
+
 
         await using var connection =
             _connectionFactory.CreateConnection();
