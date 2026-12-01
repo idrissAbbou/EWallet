@@ -39,8 +39,8 @@ public class CategoryRepository
     return categories;
   }
 
-public async Task<Category?> GetByIdAsync(int id)
-{
+  public async Task<Category?> GetByIdAsync(int id)
+  {
     const string query = @"
         SELECT id_categorie, nom_categorie,
                type_categorie, description
@@ -69,10 +69,10 @@ public async Task<Category?> GetByIdAsync(int id)
     }
 
     return null;
-}
+  }
 
-public async Task<int> CreateAsync(Category category)
-{
+  public async Task<int> CreateAsync(Category category)
+  {
     const string query = @"
         INSERT INTO Categories
             (nom_categorie, type_categorie, description)
@@ -94,6 +94,32 @@ public async Task<int> CreateAsync(Category category)
     var result = await cmd.ExecuteScalarAsync();
 
     return Convert.ToInt32(result);
-}
+  }
 
-}
+  public async Task<bool> UpdateAsync(Category category)
+  {
+    const string query = @"
+        UPDATE Categories
+        SET nom_categorie = @Nom,
+            type_categorie = @Type,
+            description = @Description
+        WHERE id_categorie = @Id";
+
+    await using var conn = _connectionFactory.CreateConnection();
+    await conn.OpenAsync();
+
+    await using var cmd = new SqlCommand(query, conn);
+
+    cmd.Parameters.AddWithValue("@Id", category.IdCategorie);
+    cmd.Parameters.AddWithValue("@Nom", category.NomCategorie);
+    cmd.Parameters.AddWithValue("@Type", category.TypeCategorie);
+    cmd.Parameters.AddWithValue(
+        "@Description",
+        (object?)category.Description ?? DBNull.Value);
+
+    int rowsAffected = await cmd.ExecuteNonQueryAsync();
+
+    return rowsAffected > 0;
+  }
+
+  }
