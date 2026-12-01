@@ -1,4 +1,3 @@
-
 using EWallet.Models;
 using Microsoft.Data.SqlClient;
 using EWallet.ViewModels;
@@ -21,8 +20,8 @@ public class AccountRepository
             "EW" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant();
 
         const string query = @"
-            INSERT INTO Accounts (id_user, numero_compte)
-            OUTPUT INSERTED.id_account
+            INSERT INTO Accounts (IdUser, NumeroCompte)
+            OUTPUT INSERTED.IdAccount
             VALUES (@UserId, @AccountNumber);
         ";
 
@@ -52,16 +51,16 @@ public class AccountRepository
     {
         const string query = @"
             SELECT
-                id_account,
-                id_user,
-                numero_compte,
-                type_account,
-                solde,
-                devise,
-                date_creation,
-                statut
+                IdAccount,
+                IdUser,
+                NumeroCompte,
+                TypeAccount,
+                Solde,
+                Devise,
+                DateCreation,
+                Statut
             FROM Accounts
-            WHERE id_user = @UserId
+            WHERE IdUser = @UserId
               AND is_deleted = 0;
         ";
 
@@ -107,17 +106,17 @@ public class AccountRepository
 
         const string query = @"
             SELECT
-                id_account,
-                id_user,
-                numero_compte,
-                type_account,
-                solde,
-                devise,
-                date_creation,
-                statut
+                IdAccount,
+                IdUser,
+                NumeroCompte,
+                TypeAccount,
+                Solde,
+                Devise,
+                DateCreation,
+                Statut
             FROM dbo.Accounts
             WHERE is_deleted = 0
-            ORDER BY id_account DESC
+            ORDER BY IdAccount DESC
             OFFSET @Offset ROWS
             FETCH NEXT @PageSize ROWS ONLY;
         ";
@@ -159,16 +158,16 @@ public class AccountRepository
     {
         const string query = @"
             SELECT
-                id_account,
-                id_user,
-                numero_compte,
-                type_account,
-                solde,
-                devise,
-                date_creation,
-                statut
+               IdAccount,
+                IdUser,
+                NumeroCompte,
+                TypeAccount,
+                Solde,
+                Devise,
+                DateCreation,
+                Statut
             FROM Accounts
-            WHERE id_account = @AccountId
+            WHERE IdAccount = @AccountId
               AND is_deleted = 0;
         ";
 
@@ -205,22 +204,22 @@ public class AccountRepository
     {
         const string query = @"
             SELECT
-                a.id_account,
-                a.id_user,
-                a.numero_compte,
-                a.type_account,
-                a.solde,
-                a.devise,
-                a.date_creation,
-                a.statut,
+                a.IdAccount,
+                a.IdUser,
+                a.NumeroCompte,
+                a.TypeAccount,
+                a.Solde,
+                a.Devise,
+                a.DateCreation,
+                a.Statut,
                 u.Nom,
                 u.Prenom,
                 u.Email,
                 u.PhoneNumber
             FROM dbo.Accounts a
             INNER JOIN dbo.AspNetUsers u
-                ON a.id_user = u.Id
-            WHERE a.id_account = @AccountId
+                ON a.IdUser = u.Id
+            WHERE a.IdAccount = @AccountId
               AND a.is_deleted = 0;
         ";
 
@@ -269,9 +268,9 @@ public class AccountRepository
 
         const string query = @"
             UPDATE dbo.Accounts
-            SET statut = @NewStatus
-            WHERE id_account = @AccountId
-              AND statut IN ('Active', 'Blocked')
+            SET Statut = @NewStatus
+            WHERE IdAccount  = @AccountId
+              AND Statut IN ('Active', 'Blocked')
               AND is_deleted = 0;
         ";
 
@@ -296,11 +295,11 @@ public class AccountRepository
         const string query = @"
             UPDATE dbo.Accounts
             SET is_deleted = 1,
-                statut = 'Closed'
-            WHERE id_account = @AccountId
+                Statut = 'Closed'
+            WHERE IdAccount = @AccountId
               AND is_deleted = 0
-              AND solde = 0
-              AND statut IN ('Active', 'Blocked');
+              AND Solde = 0
+              AND Statut IN ('Active', 'Blocked');
         ";
 
         await using var connection =

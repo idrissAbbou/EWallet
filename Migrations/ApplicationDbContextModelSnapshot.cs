@@ -252,6 +252,9 @@ namespace EWallet.Migrations
                     b.Property<DateTime>("DateTransaction")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("DateValidation")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
@@ -267,6 +270,10 @@ namespace EWallet.Migrations
                     b.Property<decimal>("Montant")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ReferenceTransaction")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Statut")
                         .IsRequired()
