@@ -25,7 +25,7 @@ public class TransactionController : Controller
         // Load categories for dropdown
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync();
-        await using var cmd = new SqlCommand("SELECT id_categorie, nom_categorie FROM dbo.Categories", conn);
+        await using var cmd = new SqlCommand("SELECT * FROM dbo.Categories", conn);
         await using var rd = await cmd.ExecuteReaderAsync();
         var cats = new List<(int Id, string Nom)>();
         while (await rd.ReadAsync()) cats.Add((rd.GetInt32(0), rd.GetString(1)));

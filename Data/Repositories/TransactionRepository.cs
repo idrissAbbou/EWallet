@@ -148,19 +148,14 @@ public async Task<(bool Success, string Message)> CreateTransferAsync(
         u2.Parameters.AddWithValue("@Id", receiverAccountId);
         await u2.ExecuteNonQueryAsync();
 
-        // 4. Insert transaction
-        const string insertSql = @"
-            INSERT INTO dbo.Transactions
-            (ReferenceTransaction, IdAccountEmetteur, IdAccountDestinataire, id_categorie, Montant, TypeTransaction, Description, Statut, date_validation)
-            VALUES (@Ref, @Sender, @Receiver, @Cat, @Amount, N'Transfer', @Desc, N'Completed', SYSUTCDATETIME())";
-        await using var ins = new SqlCommand(insertSql, connection, (SqlTransaction)tx);
-        ins.Parameters.AddWithValue("@Ref", "TXN-" + Guid.NewGuid().ToString("N")[..10].ToUpper());
-        ins.Parameters.AddWithValue("@Sender", senderAccountId);
-        ins.Parameters.AddWithValue("@Receiver", receiverAccountId);
-        ins.Parameters.AddWithValue("@Cat", categoryId);
-        ins.Parameters.AddWithValue("@Amount", amount);
-        ins.Parameters.AddWithValue("@Desc", Description ?? "");
-        await ins.ExecuteNonQueryAsync();
+       // 4. Insert transaction
+const string insertSql = @"
+    INSERT INTO dbo.Transactions
+    (ReferenceTransaction, IdAccountEmetteur, IdAccountDestinataire, IdCategorie, Montant, TypeTransaction, Description, Statut, DateTransaction)
+    VALUES (@Ref, @Sender, @Receiver, @Cat, @Amount, N'Transfer', @Desc, N'Completed', SYSUTCDATETIME())";
+
+
+    
 
         await tx.CommitAsync();
         return (true, "Transfert réussi !");
