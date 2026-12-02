@@ -1,181 +1,52 @@
-
-using EWallet.ViewModels;
-using Microsoft.Data.SqlClient;
-
-namespace EWallet.Data.Repositories;
+using System;
+using System.Collections.Generic;
+using System.Data.SqlClient;
 
 public class TransactionRepository
 {
-    private readonly SqlConnectionFactory _connectionFactory;
+    string cnStr = "Server=.\\SQLEXPRESS;Database=EWallet;Trusted_Connection=True;";
 
-    public TransactionRepository(SqlConnectionFactory connectionFactory)
+    public List<Transaction> GetAll()
     {
-        _connectionFactory = connectionFactory;
-    }
-
-    // Last 5 transactions for one wallet
-    public async Task<List<WalletTransactionViewModel>> GetRecentByAccountIdAsync(
-        int accountId)
-    {
-        const string query = @"
-            SELECT TOP (5)
-                ReferenceTransaction,
-                Montant,
-                DateTransaction,
-                TypeTransaction,
-                Statut,
-                IdAccountDestinataire
-            FROM dbo.Transactions
-            WHERE IdAccountEmetteur = @AccountId
-               OR IdAccountDestinataire = @AccountId
-            ORDER BY DateTransaction DESC, IdTransaction DESC";
-
-        var transactions = new List<WalletTransactionViewModel>();
-
-        await using var connection = _connectionFactory.CreateConnection();
-        await connection.OpenAsync();
-
-        await using var command = new SqlCommand(query, connection);
-        command.Parameters.AddWithValue("@AccountId", accountId);
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
+        List<Transaction> list = new List<Transaction>();
+        SqlConnection cn = new SqlConnection(cnStr);
+        cn.Open();
+        SqlCommand cmd = new SqlCommand("SELECT * FROM Transactions", cn);
+        SqlDataReader dr = cmd.ExecuteReader();
+        while (dr.Read())
         {
-            transactions.Add(new WalletTransactionViewModel
+            list.Add(new Transaction
             {
-                Reference = reader.GetString(0),
-                Amount = reader.GetDecimal(1),
-                Date = reader.GetDateTime(2),
-                Type = reader.GetString(3),
-                Status = reader.GetString(4),
-                IsIncoming = reader.GetInt32(5) == accountId
+                id_transaction = (int)dr["id_transaction"],
+                reference_transaction = dr["reference_transaction"].ToString(),
+                id_compte_emetteur = (int)dr["id_compte_emetteur"],
+                id_compte_destinataire = (int)dr["id_compte_destinataire"],
+                id_categorie = (int)dr["id_categorie"],
+                montant = (decimal)dr["montant"],
+                date_transaction = (DateTime)dr["date_transaction"],
+                type_transaction = dr["type_transaction"].ToString(),
+                description = dr["description"].ToString(),
+                statut = dr["statut"].ToString()
             });
         }
-
-        return transactions;
+        cn.Close();
+        return list;
     }
 
-    // Monthly income and expenses - completed transactions only
-    public async Task<List<MonthlyTransactionSummaryViewModel>>
-        GetMonthlySummaryAsync(int accountId)
+    public void Add(Transaction t)
     {
-        const string query = @"
-            SELECT
-                YEAR(DateTransaction) AS [Year],
-                MONTH(DateTransaction) AS [Month],
-                SUM(CASE
-                    WHEN IdAccountDestinataire = @AccountId
-                    THEN Montant ELSE 0 END) AS Income,
-                SUM(CASE
-                    WHEN IdAccountEmetteur = @AccountId
-                    THEN Montant ELSE 0 END) AS Expenses
-            FROM dbo.Transactions
-            WHERE Statut = 'Completed'
-              AND (IdAccountEmetteur = @AccountId
-                   OR IdAccountDestinataire = @AccountId)
-              AND DateTransaction >= @StartDate
-              AND DateTransaction < @EndDate
-            GROUP BY YEAR(DateTransaction), MONTH(DateTransaction)
-            ORDER BY [Year], [Month]";
-
-        var summaries = new List<MonthlyTransactionSummaryViewModel>();
-
-        var today = DateTime.UtcNow;
-        var currentMonth = new DateTime(today.Year, today.Month, 1);
-        var startDate = currentMonth.AddMonths(-5);
-        var endDate = currentMonth.AddMonths(1);
-
-        await using var connection = _connectionFactory.CreateConnection();
-        await connection.OpenAsync();
-
-        await using var command = new SqlCommand(query, connection);
-        command.Parameters.AddWithValue("@AccountId", accountId);
-        command.Parameters.AddWithValue("@StartDate", startDate);
-        command.Parameters.AddWithValue("@EndDate", endDate);
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            summaries.Add(new MonthlyTransactionSummaryViewModel
-            {
-                Year = reader.GetInt32(0),
-                Month = reader.GetInt32(1),
-                Income = reader.GetDecimal(2),
-                Expenses = reader.GetDecimal(3)
-            });
-        }
-
-        return summaries;
+        SqlConnection cn = new SqlConnection(cnStr);
+        cn.Open();
+        SqlCommand cmd = new SqlCommand("INSERT INTO Transactions (reference_transaction, id_compte_emetteur, id_compte_destinataire, id_categorie, montant, type_transaction, description, statut) VALUES (@ref, @em, @dest, @cat, @mont, @type, @desc, @stat)", cn);
+        cmd.Parameters.AddWithValue("@ref", t.reference_transaction);
+        cmd.Parameters.AddWithValue("@em", t.id_compte_emetteur);
+        cmd.Parameters.AddWithValue("@dest", t.id_compte_destinataire);
+        cmd.Parameters.AddWithValue("@cat", t.id_categorie);
+        cmd.Parameters.AddWithValue("@mont", t.montant);
+        cmd.Parameters.AddWithValue("@type", t.type_transaction);
+        cmd.Parameters.AddWithValue("@desc", t.description);
+        cmd.Parameters.AddWithValue("@stat", t.statut);
+        cmd.ExecuteNonQuery();
+        cn.Close();
     }
-
-
-
-    // Create a transfer + update balances in one transaction
-public async Task<(bool Success, string Message)> CreateTransferAsync(
-    int senderAccountId, int receiverAccountId, int categoryId,
-    decimal amount, string Description)
-{
-    await using var connection = _connectionFactory.CreateConnection();
-    await connection.OpenAsync();
-    await using var tx = await connection.BeginTransactionAsync();
-
-    try
-    {
-        // 1. Check sender balance
-        const string checkSql = "SELECT Solde FROM dbo.Accounts WHERE IdAccount = @Id";
-        await using var checkCmd = new SqlCommand(checkSql, connection, (SqlTransaction)tx);
-        checkCmd.Parameters.AddWithValue("@Id", senderAccountId);
-        var soldeObj = await checkCmd.ExecuteScalarAsync();
-        if (soldeObj == null) return (false, "Compte émetteur introuvable.");
-        if ((decimal)soldeObj < amount) return (false, "Solde insuffisant.");
-
-        // 2. Check receiver exists
-        await using var check2 = new SqlCommand(checkSql, connection, (SqlTransaction)tx);
-        check2.Parameters.AddWithValue("@Id", receiverAccountId);
-        if (await check2.ExecuteScalarAsync() == null) return (false, "Compte destinataire introuvable.");
-
-        // 3. Update balances
-        const string updateSql = "UPDATE dbo.Accounts SET Solde = Solde + @M WHERE IdAccount = @Id";
-        await using var u1 = new SqlCommand(updateSql, connection, (SqlTransaction)tx);
-        u1.Parameters.AddWithValue("@M", -amount);
-        u1.Parameters.AddWithValue("@Id", senderAccountId);
-        await u1.ExecuteNonQueryAsync();
-
-        await using var u2 = new SqlCommand(updateSql, connection, (SqlTransaction)tx);
-        u2.Parameters.AddWithValue("@M", amount);
-        u2.Parameters.AddWithValue("@Id", receiverAccountId);
-        await u2.ExecuteNonQueryAsync();
-
-       // 4. Insert transaction
-const string insertSql = @"
-    INSERT INTO dbo.Transactions
-    (ReferenceTransaction, IdAccountEmetteur, IdAccountDestinataire, IdCategorie, Montant, TypeTransaction, Description, Statut, DateTransaction)
-    VALUES (@Ref, @Sender, @Receiver, @Cat, @Amount, N'Transfer', @Desc, N'Completed', SYSUTCDATETIME())";
-
-
-    
-
-        await tx.CommitAsync();
-        return (true, "Transfert réussi !");
-    }
-    catch (Exception ex)
-    {
-        await tx.RollbackAsync();
-        return (false, ex.Message);
-    }
-}
-
-// Get account by numero_compte (for transfer by account number)
-public async Task<int?> GetAccountIdByNumeroAsync(string numero)
-{
-    await using var connection = _connectionFactory.CreateConnection();
-    await connection.OpenAsync();
-    await using var cmd = new SqlCommand("SELECT IdAccount FROM dbo.Accounts WHERE NumeroCompte = @N", connection);
-    cmd.Parameters.AddWithValue("@N", numero);
-    var r = await cmd.ExecuteScalarAsync();
-    return r == null ? null : (int)r;
-}
-
 }
