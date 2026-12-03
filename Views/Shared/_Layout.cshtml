@@ -67,6 +67,17 @@
                        class="text-sm font-medium text-slate-600 transition hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400">
                         My Wallet
                     </a>
+
+                    var isProfilePage = ViewContext.RouteData.Values["area"]?.ToString() == "Identity"
+                        && (ViewContext.RouteData.Values["page"]?.ToString()?.StartsWith("/Account/Manage/", StringComparison.OrdinalIgnoreCase) ?? false);
+
+                    <a asp-area="Identity"
+                       asp-page="/Account/Manage/Index"
+                       class="text-sm font-medium transition @(isProfilePage
+                           ? "text-indigo-600 dark:text-indigo-400"
+                           : "text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400")">
+                        My Profile
+                    </a>
                 }
 
             </div>
