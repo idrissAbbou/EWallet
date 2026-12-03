@@ -1,31 +1,59 @@
-@{
-    ViewData["Title"] = "Nouveau Transfert";
-}
-<h2>Nouveau Transfert</h2>
-@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+@model EWallet.ViewModels.TransferViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
 
-<form method="post">
-    <div class="mb-3">
-        <label>Numéro Compte Destinataire</label>
-        <input name="numeroDestinataire" class="form-control" required placeholder="Ex: WAL-..." />
-    </div>
-    <div class="mb-3">
-        <label>Catégorie</label>
-        <select name="categorieId" class="form-control" required>
-            @foreach (var c in (List<(int Id, string Nom)>)ViewBag.Categories)
-            {
-                <option value="@c.Id">@c.Nom</option>
-            }
-        </select>
-    </div>
-    <div class="mb-3">
-        <label>Montant (MAD)</label>
-        <input name="montant" type="number" step="0.01" min="1" class="form-control" required />
-    </div>
-    <div class="mb-3">
-        <label>Description</label>
-        <input name="description" class="form-control" />
-    </div>
-    <button class="btn btn-primary">Envoyer</button>
-    <a href="/Wallet" class="btn btn-secondary">Retour</a>
-</form>
+@{
+    ViewData["Title"] = "Nouveau virement";
+    Layout = "_WalletLayout";
+}
+
+<div class="mx-auto max-w-lg p-6">
+    <h1 class="mb-6 text-2xl font-extrabold">Nouveau virement</h1>
+
+    <form asp-action="Create" method="post"
+          class="space-y-4 rounded-2xl bg-white p-6 shadow
+                 dark:bg-[#131b35]">
+
+        <div asp-validation-summary="ModelOnly" class="text-red-600"></div>
+
+        <div>
+            <label asp-for="NumeroCompteDestinataire" class="mb-1 block font-semibold"></label>
+            <input asp-for="NumeroCompteDestinataire"
+                   class="w-full rounded-lg border p-2 text-slate-900"
+                   placeholder="EW..." />
+            <span asp-validation-for="NumeroCompteDestinataire" class="text-red-600"></span>
+        </div>
+
+        <div>
+            <label asp-for="Montant" class="mb-1 block font-semibold"></label>
+            <input asp-for="Montant" type="number" step="0.01" min="0.01"
+                   class="w-full rounded-lg border p-2 text-slate-900" />
+            <span asp-validation-for="Montant" class="text-red-600"></span>
+        </div>
+
+        <div>
+            <label asp-for="IdCategorie" class="mb-1 block font-semibold"></label>
+            <select asp-for="IdCategorie"
+                    asp-items="@(new SelectList(Model.Categories, "IdCategorie", "NomCategorie"))"
+                    class="w-full rounded-lg border p-2 text-slate-900">
+                <option value="">-- Choisir --</option>
+            </select>
+            <span asp-validation-for="IdCategorie" class="text-red-600"></span>
+        </div>
+
+        <div>
+            <label asp-for="Description" class="mb-1 block font-semibold"></label>
+            <input asp-for="Description"
+                   class="w-full rounded-lg border p-2 text-slate-900" />
+        </div>
+
+        <button type="submit"
+                class="w-full rounded-lg bg-indigo-600 p-3 font-bold text-white
+                       hover:bg-indigo-700">
+            Envoyer
+        </button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

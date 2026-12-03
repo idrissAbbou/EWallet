@@ -1,3 +1,4 @@
+
 using EWallet.Models;
 using Microsoft.Data.SqlClient;
 using EWallet.ViewModels;
@@ -13,26 +14,21 @@ public class AccountRepository
         _connectionFactory = connectionFactory;
     }
 
-    // CREATE ACCOUNT
     public async Task<int> CreateAsync(int userId)
     {
         string accountNumber =
             "EW" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant();
 
         const string query = @"
-            INSERT INTO Accounts (IdUser, NumeroCompte, TypeAccount, Solde, Devise, DateCreation, Statut, is_deleted)
-            OUTPUT INSERTED.IdAccount
-            VALUES (@UserId, @AccountNumber, 'Courant', 0, 'MAD', GETDATE(), 'Active', 0);
+            INSERT INTO Accounts (id_user, numero_compte)
+            OUTPUT INSERTED.id_account
+            VALUES (@UserId, @AccountNumber);
         ";
 
-
-        await using var connection =
-            _connectionFactory.CreateConnection();
-
+        await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
         await using var command = new SqlCommand(query, connection);
-
         command.Parameters.AddWithValue("@UserId", userId);
         command.Parameters.AddWithValue("@AccountNumber", accountNumber);
 
@@ -47,31 +43,21 @@ public class AccountRepository
         return accountId;
     }
 
-    // GET ACCOUNT BY USER ID
     public async Task<Account?> GetByUserIdAsync(int userId)
     {
         const string query = @"
-            SELECT
-                IdAccount,
-                IdUser,
-                NumeroCompte,
-                TypeAccount,
-                Solde,
-                Devise,
-                DateCreation,
-                Statut
+            SELECT id_account, id_user, numero_compte,
+                   type_account, solde, devise,
+                   date_creation, statut
             FROM Accounts
-            WHERE IdUser = @UserId
+            WHERE id_user = @UserId
               AND is_deleted = 0;
         ";
 
-        await using var connection =
-            _connectionFactory.CreateConnection();
-
+        await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
         await using var command = new SqlCommand(query, connection);
-
         command.Parameters.AddWithValue("@UserId", userId);
 
         await using var reader = await command.ExecuteReaderAsync();
@@ -92,7 +78,6 @@ public class AccountRepository
         };
     }
 
-    // GET ALL ACCOUNTS WITH PAGINATION + SEARCH + SORT
     public async Task<List<AccountListItemViewModel>> GetAllAsync(
         int page = 1,
         int pageSize = 10,
@@ -107,18 +92,18 @@ public class AccountRepository
 
         string orderBy = sort switch
         {
-            "az" => "u.Nom ASC, u.Prenom ASC, a.IdAccount DESC",
-            "za" => "u.Nom DESC, u.Prenom DESC, a.IdAccount DESC",
-            _ => "a.IdAccount DESC"
+            "az" => "u.Nom ASC, u.Prenom ASC, a.id_account DESC",
+            "za" => "u.Nom DESC, u.Prenom DESC, a.id_account DESC",
+            _ => "a.id_account DESC"
         };
 
         string query = $@"
-            SELECT a.IdAccount, a.IdUser, a.NumeroCompte,
-                   a.TypeAccount, a.Solde, a.Devise,
-                   a.DateCreation, a.Statut,
+            SELECT a.id_account, a.id_user, a.numero_compte,
+                   a.type_account, a.solde, a.devise,
+                   a.date_creation, a.statut,
                    u.Nom, u.Prenom
             FROM dbo.Accounts a
-            LEFT JOIN dbo.AspNetUsers u ON a.IdUser = u.Id
+            LEFT JOIN dbo.AspNetUsers u ON a.id_user = u.Id
             WHERE a.is_deleted = 0
               AND (
                   @Search = ''
@@ -167,31 +152,20 @@ public class AccountRepository
         return accounts;
     }
 
-    // GET ACCOUNT BY ID
     public async Task<Account?> GetByIdAsync(int accountId)
     {
         const string query = @"
-            SELECT
-               IdAccount,
-                IdUser,
-                NumeroCompte,
-                TypeAccount,
-                Solde,
-                Devise,
-                DateCreation,
-                Statut
+            SELECT id_account, id_user, numero_compte,
+                   type_account, solde, devise,
+                   date_creation, statut
             FROM Accounts
-            WHERE IdAccount = @AccountId
-              AND is_deleted = 0;
-        ";
+            WHERE id_account = @AccountId
+              AND is_deleted = 0";
 
-        await using var connection =
-            _connectionFactory.CreateConnection();
-
+        await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
         await using var command = new SqlCommand(query, connection);
-
         command.Parameters.AddWithValue("@AccountId", accountId);
 
         await using var reader = await command.ExecuteReaderAsync();
@@ -212,38 +186,23 @@ public class AccountRepository
         };
     }
 
-    // GET ACCOUNT DETAILS WITH USER INFORMATION
     public async Task<AccountDetailsViewModel?> GetAccountDetailsAsync(
         int accountId)
     {
         const string query = @"
-            SELECT
-                a.IdAccount,
-                a.IdUser,
-                a.NumeroCompte,
-                a.TypeAccount,
-                a.Solde,
-                a.Devise,
-                a.DateCreation,
-                a.Statut,
-                u.Nom,
-                u.Prenom,
-                u.Email,
-                u.PhoneNumber
+            SELECT a.id_account, a.id_user, a.numero_compte,
+                   a.type_account, a.solde, a.devise,
+                   a.date_creation, a.statut,
+                   u.Nom, u.Prenom, u.Email
             FROM dbo.Accounts a
-            INNER JOIN dbo.AspNetUsers u
-                ON a.IdUser = u.Id
-            WHERE a.IdAccount = @AccountId
-              AND a.is_deleted = 0;
-        ";
+            INNER JOIN dbo.AspNetUsers u ON a.id_user = u.Id
+            WHERE a.id_account = @AccountId
+              AND a.is_deleted = 0";
 
-        await using var connection =
-            _connectionFactory.CreateConnection();
-
+        await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
         await using var command = new SqlCommand(query, connection);
-
         command.Parameters.AddWithValue("@AccountId", accountId);
 
         await using var reader = await command.ExecuteReaderAsync();
@@ -263,16 +222,10 @@ public class AccountRepository
             Statut = reader.GetString(7),
             Nom = reader.GetString(8),
             Prenom = reader.GetString(9),
-            Email = reader.IsDBNull(10)
-                ? ""
-                : reader.GetString(10),
-            PhoneNumber = reader.IsDBNull(11)
-                ? null
-                : reader.GetString(11)
+            Email = reader.IsDBNull(10) ? "" : reader.GetString(10)
         };
     }
 
-    // CHANGE ACCOUNT STATUS
     public async Task<bool> UpdateStatusAsync(
         int accountId,
         string newStatus)
@@ -282,19 +235,15 @@ public class AccountRepository
 
         const string query = @"
             UPDATE dbo.Accounts
-            SET Statut = @NewStatus
-            WHERE IdAccount  = @AccountId
-              AND Statut IN ('Active', 'Blocked')
-              AND is_deleted = 0;
-        ";
+            SET statut = @NewStatus
+            WHERE id_account = @AccountId
+              AND statut IN ('Active', 'Blocked')
+              AND is_deleted = 0";
 
-        await using var connection =
-            _connectionFactory.CreateConnection();
-
+        await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
         await using var command = new SqlCommand(query, connection);
-
         command.Parameters.AddWithValue("@NewStatus", newStatus);
         command.Parameters.AddWithValue("@AccountId", accountId);
 
@@ -303,26 +252,21 @@ public class AccountRepository
         return affectedRows > 0;
     }
 
-    // SOFT DELETE ACCOUNT
     public async Task<bool> SoftDeleteAsync(int accountId)
     {
         const string query = @"
             UPDATE dbo.Accounts
             SET is_deleted = 1,
-                Statut = 'Closed'
-            WHERE IdAccount = @AccountId
+                statut = 'Closed'
+            WHERE id_account = @AccountId
               AND is_deleted = 0
-              AND Solde = 0
-              AND Statut IN ('Active', 'Blocked');
-        ";
+              AND solde = 0
+              AND statut IN ('Active', 'Blocked')";
 
-        await using var connection =
-            _connectionFactory.CreateConnection();
-
+        await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
         await using var command = new SqlCommand(query, connection);
-
         command.Parameters.AddWithValue("@AccountId", accountId);
 
         int affectedRows = await command.ExecuteNonQueryAsync();
@@ -330,7 +274,6 @@ public class AccountRepository
         return affectedRows > 0;
     }
 
-    // GET TOTAL ACCOUNTS COUNT FOR PAGINATION
     public async Task<int> GetTotalCountAsync(string search = "")
     {
         search = search?.Trim() ?? "";
@@ -338,7 +281,7 @@ public class AccountRepository
         const string query = @"
             SELECT COUNT(*)
             FROM dbo.Accounts a
-            LEFT JOIN dbo.AspNetUsers u ON a.IdUser = u.Id
+            LEFT JOIN dbo.AspNetUsers u ON a.id_user = u.Id
             WHERE a.is_deleted = 0
               AND (
                   @Search = ''

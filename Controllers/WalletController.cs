@@ -1,9 +1,8 @@
+
 using System.Security.Claims;
 using EWallet.Data.Repositories;
-using EWallet.Models;
 using EWallet.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EWallet.Controllers;
@@ -12,31 +11,22 @@ namespace EWallet.Controllers;
 public class WalletController : Controller
 {
     private readonly AccountRepository _accountRepository;
-    private readonly UserManager<ApplicationUser> _userManager;
     private readonly TransactionRepository _transactionRepository;
 
     public WalletController(
         AccountRepository accountRepository,
-        UserManager<ApplicationUser> userManager,
         TransactionRepository transactionRepository)
     {
         _accountRepository = accountRepository;
-        _userManager = userManager;
         _transactionRepository = transactionRepository;
     }
 
     public async Task<IActionResult> Index()
     {
         // Get the authenticated user ID
-        var userIdValue =
-            User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var userIdValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
         if (!int.TryParse(userIdValue, out int userId))
-            return Forbid();
-
-        var user = await _userManager.GetUserAsync(User);
-
-        if (user == null)
             return Forbid();
 
         // Get the client's wallet
@@ -47,13 +37,7 @@ public class WalletController : Controller
         {
             return View(new WalletViewModel
             {
-                HasAccount = false,
-                Nom = user.Nom,
-                Prenom = user.Prenom,
-                Email = user.Email ?? string.Empty,
-                UserName = user.UserName ?? string.Empty,
-                PhoneNumber = user.PhoneNumber,
-                UserDateCreation = user.DateCreation
+                HasAccount = false
             });
         }
 
@@ -73,12 +57,6 @@ public class WalletController : Controller
             Devise = account.Devise,
             Statut = account.Statut,
             DateCreation = account.DateCreation,
-            Nom = user.Nom,
-            Prenom = user.Prenom,
-            Email = user.Email ?? string.Empty,
-            UserName = user.UserName ?? string.Empty,
-            PhoneNumber = user.PhoneNumber,
-            UserDateCreation = user.DateCreation,
             RecentTransactions = recentTransactions,
             MonthlySummary = monthlySummary
         };

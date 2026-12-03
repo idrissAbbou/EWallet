@@ -1,53 +1,76 @@
 using System.Security.Claims;
 using EWallet.Data.Repositories;
+using EWallet.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
-using EWallet.Data;
 
 namespace EWallet.Controllers;
 
 [Authorize(Roles = "Client")]
 public class TransactionController : Controller
 {
-    private readonly TransactionRepository _txRepo;
-    private readonly AccountRepository _accRepo;
-    private readonly SqlConnectionFactory _factory;
+    private readonly AccountRepository _accountRepository;
+    private readonly TransactionRepository _transactionRepository;
+    private readonly CategoryRepository _categoryRepository;
 
-    public TransactionController(TransactionRepository txRepo, AccountRepository accRepo, SqlConnectionFactory factory)
+    public TransactionController(
+        AccountRepository accountRepository,
+        TransactionRepository transactionRepository,
+        CategoryRepository categoryRepository)
     {
-        _txRepo = txRepo; _accRepo = accRepo; _factory = factory;
+        _accountRepository = accountRepository;
+        _transactionRepository = transactionRepository;
+        _categoryRepository = categoryRepository;
     }
 
+    // Afficher le formulaire
     [HttpGet]
     public async Task<IActionResult> Create()
     {
-        // Load categories for dropdown
-        await using var conn = _factory.CreateConnection();
-        await conn.OpenAsync();
-        await using var cmd = new SqlCommand("SELECT * FROM dbo.Categories", conn);
-        await using var rd = await cmd.ExecuteReaderAsync();
-        var cats = new List<(int Id, string Nom)>();
-        while (await rd.ReadAsync()) cats.Add((rd.GetInt32(0), rd.GetString(1)));
-        ViewBag.Categories = cats;
-        return View();
+        var model = new TransferViewModel();
+        model.Categories = await _categoryRepository.GetAllAsync();
+        return View(model);
     }
 
+    // Recevoir le formulaire
     [HttpPost]
-    public async Task<IActionResult> Create(string numeroDestinataire, int categorieId, decimal montant, string description)
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(TransferViewModel model)
     {
-        var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-        var sender = await _accRepo.GetByUserIdAsync(userId);
-        if (sender == null) { TempData["Error"] = "Vous n'avez pas de compte."; return RedirectToAction("Index", "Wallet"); }
+        model.Categories = await _categoryRepository.GetAllAsync();
 
-        var receiverId = await _txRepo.GetAccountIdByNumeroAsync(numeroDestinataire);
-        if (receiverId == null) { TempData["Error"] = "Numéro destinataire introuvable."; return RedirectToAction(nameof(Create)); }
-        if (receiverId == sender.IdAccount) { TempData["Error"] = "Impossible de transférer vers vous-même."; return RedirectToAction(nameof(Create)); }
+        if (!ModelState.IsValid)
+            return View(model);
 
-        var (ok, msg) = await _txRepo.CreateTransferAsync(sender.IdAccount, receiverId.Value, categorieId, montant, description);
-        if (!ok) { TempData["Error"] = msg; return RedirectToAction(nameof(Create)); }
+        // Récupérer le compte de l'utilisateur connecté
+        var userIdValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-        TempData["Success"] = msg;
+        if (!int.TryParse(userIdValue, out int userId))
+            return Forbid();
+
+        var account = await _accountRepository.GetByUserIdAsync(userId);
+
+        if (account == null)
+        {
+            ModelState.AddModelError("", "Vous n'avez pas encore de compte.");
+            return View(model);
+        }
+
+        // Faire le virement
+        string? error = await _transactionRepository.CreateTransferAsync(
+            account.IdAccount,
+            model.NumeroCompteDestinataire,
+            model.IdCategorie,
+            model.Montant,
+            model.Description);
+
+        if (error != null)
+        {
+            ModelState.AddModelError("", error);
+            return View(model);
+        }
+
+        // Succès : retour au portefeuille (la transaction apparaît dans l'historique)
         return RedirectToAction("Index", "Wallet");
     }
 }

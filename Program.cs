@@ -54,10 +54,6 @@ builder.Services.AddRazorPages();
 builder.Services.AddSingleton<SqlConnectionFactory>();
 builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddScoped<AccountRepository>();
-
-
-builder.Services.AddScoped<FraudDetectionService>();
-
 builder.Services.AddScoped<TransactionRepository>();
 
 var app = builder.Build();
@@ -88,7 +84,5 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.MapRazorPages();
-
-
 
 app.Run();
