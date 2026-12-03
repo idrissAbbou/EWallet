@@ -8,189 +8,149 @@
 
     <title>@ViewData["Title"] - EWallet</title>
 
-    <!-- Theme JavaScript -->
     <script src="~/js/site.js" asp-append-version="true"></script>
-
-    <!-- Tailwind CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@@tailwindcss/browser@4"></script>
 
-    <!-- External CSS -->
     <link rel="stylesheet"
           href="~/css/theme.css"
           asp-append-version="true" />
 
-    <!-- Tailwind Dark Mode Configuration -->
     <style type="text/tailwindcss">
         @@custom-variant dark (&:where(.dark, .dark *));
     </style>
 </head>
 
-<body class="min-h-screen bg-[#f1f5ff] text-slate-900
-             dark:bg-[#0c1122] dark:text-white">
+<body class="min-h-screen bg-[#f0f4ff] text-slate-900
+             antialiased dark:bg-[#0b1022] dark:text-white">
 
     <div class="min-h-screen lg:flex">
 
         <!-- SIDEBAR -->
-        <aside class="relative border-b border-indigo-100
-                      bg-white shadow-sm
-                      dark:border-slate-800
-                      dark:bg-[#131b35] dark:shadow-none
+        <aside class="relative border-b border-slate-200
+                      bg-white dark:border-white/10
+                      dark:bg-[#141e39]
                       lg:sticky lg:top-0 lg:h-screen
-                      lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
+                      lg:w-64 lg:shrink-0
+                      lg:overflow-y-auto
+                      lg:border-b-0 lg:border-r">
 
-            <div class="flex h-full flex-col p-5">
+            <div class="flex min-h-full flex-col p-5">
 
                 <!-- BRAND -->
                 <a asp-controller="Wallet"
                    asp-action="Index"
-                   class="flex items-center gap-3">
+                   class="flex items-center gap-3 rounded-xl px-2 py-2">
 
-                    <span class="flex h-11 w-11 items-center
-                                 justify-center rounded-2xl
-                                 bg-gradient-to-br
-                                 from-cyan-400 via-indigo-500
-                                 to-violet-700 text-xl
-                                 font-black text-white
-                                 shadow-lg shadow-indigo-500/25">
-                        E
+                    <span class="flex h-11 w-11 shrink-0
+                                 items-center justify-center
+                                 rounded-xl bg-indigo-600
+                                 text-white shadow-lg
+                                 shadow-indigo-600/20">
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             class="h-6 w-6"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <rect x="3" y="5" width="18" height="14" rx="3" />
+                            <path d="M3 10h18M7 15h4" />
+
+                        </svg>
+
                     </span>
 
-                    <span class="flex flex-col">
-                        <span class="text-xl font-extrabold
-                                     tracking-tight
-                                     text-indigo-950 dark:text-white">
+                    <span class="min-w-0">
+
+                        <span class="block text-xl font-extrabold
+                                     tracking-tight text-[#14275b]
+                                     dark:text-white">
                             EWallet
                         </span>
 
-                        <span class="text-[10px] font-semibold
-                                     uppercase tracking-[0.2em]
-                                     text-indigo-500 dark:text-cyan-400">
+                        <span class="block text-[10px] font-semibold
+                                     uppercase tracking-[0.16em]
+                                     text-indigo-600
+                                     dark:text-indigo-300">
                             Digital Banking
                         </span>
+
                     </span>
+
                 </a>
 
-                <!-- PROFILE -->
-                <div class="mt-9 rounded-2xl
-                            border border-indigo-100
-                            bg-gradient-to-br
-                            from-indigo-50 to-blue-50 p-4
-                            dark:border-indigo-500/20
-                            dark:from-[#1b2850]
-                            dark:to-[#18203c]">
-
-                    <div class="flex items-center gap-3">
-
-                        <!-- Profile Icon -->
-                        <span class="flex h-11 w-11 shrink-0
-                                     items-center justify-center
-                                     rounded-xl bg-indigo-600
-                                     font-bold text-white
-                                     dark:bg-gradient-to-br
-                                     dark:from-cyan-500
-                                     dark:to-indigo-600">
-
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="20" height="20"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
-
-                                <circle cx="12" cy="8" r="4" />
-                                <path d="M4 21a8 8 0 0 1 16 0" />
-                            </svg>
-                        </span>
-
-                        <!-- User Information -->
-                        <div class="min-w-0">
-
-                            <p class="text-xs font-semibold
-                                      text-indigo-600
-                                      dark:text-cyan-400">
-                                Personal Account
-                            </p>
-
-                            <p class="mt-1 break-all text-xs font-bold
-                                      text-slate-900 dark:text-white">
-                                @User.Identity?.Name
-                            </p>
-                        </div>
-                    </div>
+                <div class="my-6 border-t border-slate-200
+                            dark:border-white/10">
                 </div>
 
                 <!-- MENU TITLE -->
-                <p class="mb-3 mt-9 px-3
-                          text-[11px] font-bold uppercase
-                          tracking-[0.18em]
+                <p class="mb-3 px-3 text-[11px] font-bold
+                          uppercase tracking-wider
                           text-slate-500 dark:text-slate-400">
-                    Main Menu
+
+                    Workspace
+
                 </p>
 
                 <!-- NAVIGATION -->
                 <nav class="flex flex-wrap gap-2 lg:flex-col"
                      aria-label="Wallet navigation">
 
-                    <!-- Dashboard -->
+                    <!-- DASHBOARD -->
                     <a asp-controller="Wallet"
                        asp-action="Index"
                        aria-current="page"
-                       class="flex items-center gap-3
-                              rounded-xl bg-gradient-to-r
-                              from-indigo-600 to-violet-600
-                              px-4 py-3 text-sm font-semibold
-                              text-white shadow-md
-                              shadow-indigo-500/20 transition
-                              hover:from-indigo-700
-                              hover:to-violet-700">
+                       class="flex items-center gap-3 rounded-xl
+                              bg-indigo-50 px-4 py-3
+                              text-sm font-semibold text-indigo-700
+                              transition hover:bg-indigo-100
+                              dark:bg-indigo-500/15
+                              dark:text-indigo-300
+                              dark:hover:bg-indigo-500/20">
 
                         <svg xmlns="http://www.w3.org/2000/svg"
-                             width="18" height="18"
+                             class="h-5 w-5 shrink-0"
                              viewBox="0 0 24 24"
                              fill="none"
                              stroke="currentColor"
-                             stroke-width="2"
+                             stroke-width="1.8"
                              stroke-linecap="round"
                              stroke-linejoin="round"
                              aria-hidden="true">
 
-                            <rect x="3" y="3"
-                                  width="7" height="9" rx="1" />
+                            <rect x="3" y="3" width="7" height="9" rx="1" />
+                            <rect x="14" y="3" width="7" height="5" rx="1" />
+                            <rect x="14" y="12" width="7" height="9" rx="1" />
+                            <rect x="3" y="16" width="7" height="5" rx="1" />
 
-                            <rect x="14" y="3"
-                                  width="7" height="5" rx="1" />
-
-                            <rect x="14" y="12"
-                                  width="7" height="9" rx="1" />
-
-                            <rect x="3" y="16"
-                                  width="7" height="5" rx="1" />
                         </svg>
 
                         Dashboard
+
                     </a>
 
-                    <!-- Home -->
+                    <!-- HOME -->
                     <a asp-controller="Home"
                        asp-action="Index"
                        class="flex items-center gap-3 rounded-xl
                               px-4 py-3 text-sm font-medium
                               text-slate-600 transition
-                              hover:bg-indigo-50
-                              hover:text-indigo-700
+                              hover:bg-slate-50
+                              hover:text-indigo-600
                               dark:text-slate-300
-                              dark:hover:bg-indigo-500/15
-                              dark:hover:text-cyan-300">
+                              dark:hover:bg-white/5
+                              dark:hover:text-white">
 
                         <svg xmlns="http://www.w3.org/2000/svg"
-                             width="18" height="18"
+                             class="h-5 w-5 shrink-0"
                              viewBox="0 0 24 24"
                              fill="none"
                              stroke="currentColor"
-                             stroke-width="2"
+                             stroke-width="1.8"
                              stroke-linecap="round"
                              stroke-linejoin="round"
                              aria-hidden="true">
@@ -198,81 +158,147 @@
                             <path d="m3 10 9-7 9 7" />
                             <path d="M5 9v12h14V9" />
                             <path d="M9 21v-8h6v8" />
+
                         </svg>
 
                         Home
+
                     </a>
 
-                    <!-- My Profile -->
+                    <!-- MY PROFILE -->
                     <a asp-area="Identity"
                        asp-page="/Account/Manage/Index"
                        class="flex items-center gap-3 rounded-xl
                               px-4 py-3 text-sm font-medium
                               text-slate-600 transition
-                              hover:bg-indigo-50
-                              hover:text-indigo-700
+                              hover:bg-slate-50
+                              hover:text-indigo-600
                               dark:text-slate-300
-                              dark:hover:bg-indigo-500/15
-                              dark:hover:text-cyan-300">
+                              dark:hover:bg-white/5
+                              dark:hover:text-white">
 
                         <svg xmlns="http://www.w3.org/2000/svg"
-                             width="18" height="18"
+                             class="h-5 w-5 shrink-0"
                              viewBox="0 0 24 24"
                              fill="none"
                              stroke="currentColor"
-                             stroke-width="2"
+                             stroke-width="1.8"
                              stroke-linecap="round"
                              stroke-linejoin="round"
                              aria-hidden="true">
 
                             <circle cx="12" cy="8" r="4" />
                             <path d="M4 21a8 8 0 0 1 16 0" />
+
                         </svg>
 
                         My Profile
+
                     </a>
 
                 </nav>
 
-                <!-- DESKTOP LOGOUT -->
-                <div class="mt-auto hidden
-                            border-t border-indigo-100
-                            pt-5 dark:border-slate-700 lg:block">
+                <!-- ACCOUNT INFORMATION -->
+                <div class="mt-8 lg:mt-auto lg:pt-8">
 
-                    <form asp-area="Identity"
-                          asp-page="/Account/Logout"
-                          asp-route-returnUrl="/"
-                          method="post">
+                    <div class="rounded-2xl border border-slate-200
+                                bg-slate-50 p-4
+                                dark:border-white/10
+                                dark:bg-[#202c46]">
 
-                        <button type="submit"
-                                class="flex w-full items-center
-                                       gap-3 rounded-xl px-4 py-3
-                                       text-left text-sm font-semibold
-                                       text-rose-600 transition
-                                       hover:bg-rose-50
-                                       dark:text-rose-400
-                                       dark:hover:bg-rose-500/10">
+                        <div class="flex items-center gap-3">
 
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="18" height="18"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
+                            <span class="flex h-10 w-10 shrink-0
+                                         items-center justify-center
+                                         rounded-xl bg-indigo-100
+                                         text-indigo-600
+                                         dark:bg-indigo-500/15
+                                         dark:text-indigo-300">
 
-                                <path d="M10 17l5-5-5-5" />
-                                <path d="M15 12H3" />
-                                <path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6" />
-                            </svg>
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                     class="h-5 w-5"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
 
-                            Log Out
-                        </button>
-                    </form>
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path d="M4 21a8 8 0 0 1 16 0" />
+
+                                </svg>
+
+                            </span>
+
+                            <div class="min-w-0">
+
+                                <p class="text-xs font-semibold
+                                          text-[#14275b]
+                                          dark:text-white">
+                                    Personal account
+                                </p>
+
+                                <p class="mt-1 break-all text-xs
+                                          leading-5 text-slate-500
+                                          dark:text-slate-400">
+                                    @User.Identity?.Name
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- DESKTOP LOGOUT -->
+                    <div class="mt-5 hidden border-t
+                                border-slate-200 pt-4
+                                dark:border-white/10 lg:block">
+
+                        <form asp-area="Identity"
+                              asp-page="/Account/Logout"
+                              asp-route-returnUrl="/"
+                              method="post">
+
+                            <button type="submit"
+                                    class="flex w-full items-center
+                                           gap-3 rounded-xl px-4 py-3
+                                           text-left text-sm font-semibold
+                                           text-rose-600 transition
+                                           hover:bg-rose-50
+                                           dark:text-rose-400
+                                           dark:hover:bg-rose-500/10">
+
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                     class="h-5 w-5 shrink-0"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+
+                                    <path d="M10 17l5-5-5-5" />
+                                    <path d="M15 12H3" />
+                                    <path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6" />
+
+                                </svg>
+
+                                Sign out
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
                 </div>
+
             </div>
+
         </aside>
 
         <!-- MAIN AREA -->
@@ -281,17 +307,27 @@
             <!-- HEADER -->
             <header class="flex flex-wrap items-center
                            justify-between gap-4
-                           border-b border-indigo-100
-                           bg-white/90 px-6 py-5
-                           shadow-sm backdrop-blur
-                           dark:border-slate-800
-                           dark:bg-[#111a32]/95
-                           dark:shadow-none lg:px-8">
+                           border-b border-slate-200
+                           bg-white px-6 py-5
+                           dark:border-white/10
+                           dark:bg-[#141e39]
+                           lg:px-8">
 
-                <div>
-                    <p class="text-xs font-semibold
-                              text-indigo-600 dark:text-cyan-400">
-                        Personal Banking
+                <div class="min-w-0">
+
+                    <p class="text-xs font-medium
+                              text-slate-500 dark:text-slate-400">
+
+                        Personal banking
+
+                        <span class="mx-2 text-slate-300
+                                     dark:text-slate-600">/</span>
+
+                        <span class="text-indigo-600
+                                     dark:text-indigo-300">
+                            Overview
+                        </span>
+
                     </p>
 
                     @{
@@ -299,11 +335,21 @@
                             .Split('@')[0] ?? "Client";
                     }
 
-                    <h1 class="mt-1 text-xl font-extrabold
-                               tracking-tight
-                               text-indigo-950 dark:text-white">
+                    <h1 class="mt-2 break-words text-2xl
+                               font-bold tracking-tight
+                               text-[#14275b] dark:text-white">
+
                         Welcome back, @displayName!
+
                     </h1>
+
+                    <p class="mt-1 text-sm text-slate-500
+                              dark:text-slate-400">
+
+                        Manage your wallet and financial activity.
+
+                    </p>
+
                 </div>
 
                 <div class="flex items-center gap-3">
@@ -313,31 +359,37 @@
                             type="button"
                             aria-label="Toggle light and dark mode"
                             aria-pressed="false"
-                            class="rounded-xl border
-                                   border-indigo-200
-                                   bg-indigo-50 px-4 py-2.5
-                                   text-sm font-bold
-                                   text-indigo-800
-                                   shadow-sm transition
-                                   hover:border-indigo-400
-                                   hover:bg-indigo-100
-                                   dark:border-indigo-500/30
-                                   dark:bg-[#202c51]
-                                   dark:text-cyan-300
-                                   dark:hover:bg-[#293961]">
+                            class="shrink-0 rounded-xl border
+                                   border-slate-200 bg-slate-50
+                                   px-4 py-2.5 text-sm font-semibold
+                                   text-slate-700 transition
+                                   hover:border-indigo-200
+                                   hover:bg-indigo-50
+                                   hover:text-indigo-600
+                                   dark:border-white/10
+                                   dark:bg-[#202c52]
+                                   dark:text-indigo-100
+                                   dark:hover:bg-[#293963]">
+
                         Toggle Theme
+
                     </button>
+
                 </div>
+
             </header>
 
             <!-- DASHBOARD CONTENT -->
-            <main class="mx-auto w-full max-w-[1500px] px-5 py-6 lg:px-8 lg:py-8">
+            <main class="mx-auto w-full max-w-[1500px]
+                         px-5 py-6 lg:px-8 lg:py-8">
+
                 @RenderBody()
+
             </main>
 
             <!-- MOBILE LOGOUT -->
-            <div class="border-t border-indigo-100
-                        p-5 dark:border-slate-800 lg:hidden">
+            <div class="border-t border-slate-200
+                        p-5 dark:border-white/10 lg:hidden">
 
                 <form asp-area="Identity"
                       asp-page="/Account/Logout"
@@ -350,13 +402,20 @@
                                    font-semibold text-rose-600
                                    dark:bg-rose-500/10
                                    dark:text-rose-400">
-                        Log Out
+
+                        Sign out
+
                     </button>
+
                 </form>
+
             </div>
+
         </div>
+
     </div>
 
     @await RenderSectionAsync("Scripts", required: false)
+
 </body>
 </html>
