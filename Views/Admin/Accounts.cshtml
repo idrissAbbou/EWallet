@@ -13,228 +13,248 @@
     string sort = ViewBag.Sort as string ?? "";
 }
 
-@if (TempData["Success"] != null)
-{
-    <div class="mb-4 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-green-800
-                dark:border-green-800 dark:bg-green-950 dark:text-green-300">
-        @TempData["Success"]
-    </div>
-}
+<div class="min-w-0 space-y-6">
 
-<div class="mb-6">
-    <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
-        Accounts Management
-    </h1>
-
-    <p class="mt-2 text-slate-500 dark:text-slate-400">
-        Manage and view all EWallet accounts.
-    </p>
-</div>
-
-<div class="mb-6 rounded-xl border border-slate-200 bg-white p-5
-            dark:border-slate-800 dark:bg-slate-900">
-
-    <form id="account-filters"
-          asp-controller="Admin"
-          asp-action="Accounts"
-          method="get"
-          role="search"
-          class="flex flex-col gap-4 md:flex-row md:items-end">
-
-        <div class="flex-1">
-            <label for="search"
-                   class="mb-2 block text-sm font-medium text-slate-700
-                          dark:text-slate-300">
-                Search account holder
-            </label>
-
-            <input type="search"
-                   id="search"
-                   name="search"
-                   value="@search"
-                   placeholder="Search by first or last name..."
-                   autocomplete="off"
-                   class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5
-                          text-slate-900 outline-none focus:border-indigo-500
-                          dark:border-slate-700 dark:bg-slate-800 dark:text-white
-                          dark:placeholder-slate-400" />
+    @if (TempData["Success"] != null)
+    {
+        <div role="status" class="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m8 12 3 3 5-6" />
+            </svg>
+            @TempData["Success"]
         </div>
+    }
 
-        <div class="w-full md:w-48">
-            <label for="sort"
-                   class="mb-2 block text-sm font-medium text-slate-700
-                          dark:text-slate-300">
-                Sort by
-            </label>
-
-            <select id="sort"
-                    name="sort"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5
-                           text-slate-900 outline-none focus:border-indigo-500
-                           dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-
-                <option value="" selected="@(sort == "")">
-                    Newest first
-                </option>
-
-                <option value="az" selected="@(sort == "az")">
-                    Name A–Z
-                </option>
-
-                <option value="za" selected="@(sort == "za")">
-                    Name Z–A
-                </option>
-            </select>
-        </div>
-    </form>
-</div>
-
-<div id="accounts-results">
-
-    <div class="mb-4 flex items-center justify-between">
-        <p class="text-sm text-slate-500 dark:text-slate-400"
-           aria-live="polite">
-            @totalAccounts account(s) found
+    <!-- Page heading -->
+    <div>
+        <h2 class="text-2xl font-bold tracking-tight text-[#14275b] dark:text-white">
+            Accounts Management
+        </h2>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Manage and review all EWallet accounts.
         </p>
     </div>
 
-    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white
-                dark:border-slate-800 dark:bg-slate-900">
+    <!-- Search and sorting -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#141e39] dark:shadow-none">
 
-        <table class="w-full text-left text-sm">
-            <thead class="bg-slate-100 text-slate-700
-                          dark:bg-slate-800 dark:text-slate-200">
-                <tr>
-                    <th scope="col" class="p-4">Account Holder</th>
-                    <th scope="col" class="p-4">Account Number</th>
-                    <th scope="col" class="p-4">Balance</th>
-                    <th scope="col" class="p-4">Currency</th>
-                    <th scope="col" class="p-4">Status</th>
-                    <th scope="col" class="p-4">Creation Date</th>
-                    <th scope="col" class="p-4">Actions</th>
-                </tr>
-            </thead>
+        <h3 class="text-base font-semibold text-[#14275b] dark:text-white">
+            Search and Filters
+        </h3>
+        <p class="mb-5 mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Find accounts by holder name or change the sorting order.
+        </p>
 
-            <tbody>
-                @if (Model.Count == 0)
-                {
-                    <tr>
-                        <td colspan="7"
-                            class="p-10 text-center text-slate-500
-                                   dark:text-slate-400">
-                            No accounts found.
-                        </td>
-                    </tr>
-                }
-                else
-                {
-                    @foreach (var account in Model)
-                    {
-                        <tr class="border-t border-slate-200 text-slate-800
-                                   hover:bg-slate-50 dark:border-slate-800
-                                   dark:text-slate-200 dark:hover:bg-slate-800/50">
+        <form id="account-filters" asp-controller="Admin" asp-action="Accounts"
+              method="get" role="search"
+              class="flex flex-col gap-4 md:flex-row md:items-end">
 
-                            <td class="p-4 font-medium">
-                                @account.Prenom @account.Nom
-                            </td>
+            <div class="min-w-0 flex-1">
+                <label for="search" class="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Search account holder
+                </label>
 
-                            <td class="p-4 font-medium">
-                                @account.NumeroCompte
-                            </td>
+                <div class="relative">
+                    <svg class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-4-4" />
+                    </svg>
 
-                            <td class="p-4">
-                                @account.Solde
-                            </td>
+                    <input type="search" id="search" name="search" value="@search"
+                           placeholder="Search by first or last name..." autocomplete="off"
+                           class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-12 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-[#0b1022] dark:text-white" />
+                </div>
+            </div>
 
-                            <td class="p-4">
-                                @account.Devise
-                            </td>
+            <div class="w-full md:w-56">
+                <label for="sort" class="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Sort by
+                </label>
 
-                            <td class="p-4">
-                                @if (account.Statut == "Active")
-                                {
-                                    <span class="inline-flex rounded-full bg-green-100
-                                                 px-3 py-1 text-xs font-semibold text-green-700
-                                                 dark:bg-green-900/40 dark:text-green-400">
-                                        @account.Statut
-                                    </span>
-                                }
-                                else if (account.Statut == "Blocked")
-                                {
-                                    <span class="inline-flex rounded-full bg-red-100
-                                                 px-3 py-1 text-xs font-semibold text-red-700
-                                                 dark:bg-red-900/40 dark:text-red-400">
-                                        @account.Statut
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="inline-flex rounded-full bg-slate-100
-                                                 px-3 py-1 text-xs font-semibold text-slate-700
-                                                 dark:bg-slate-800 dark:text-slate-300">
-                                        @account.Statut
-                                    </span>
-                                }
-                            </td>
+                <select id="sort" name="sort"
+                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-[#0b1022] dark:text-white">
+                    <option value="" selected="@(sort == "")">Newest first</option>
+                    <option value="az" selected="@(sort == "az")">Name A–Z</option>
+                    <option value="za" selected="@(sort == "za")">Name Z–A</option>
+                </select>
+            </div>
 
-                            <td class="p-4">
-                                @account.DateCreation.ToString("dd/MM/yyyy")
-                            </td>
+        </form>
+    </section>
 
-                            <td class="p-4">
-                                <a asp-controller="Admin"
-                                   asp-action="Details"
-                                   asp-route-id="@account.IdAccount"
-                                   class="font-medium text-indigo-600 hover:underline
-                                          dark:text-indigo-400">
-                                    Details
-                                </a>
-                            </td>
+    <!-- Accounts results -->
+    <div id="accounts-results" class="min-w-0 space-y-5">
+
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#141e39] dark:shadow-none">
+
+            <div class="flex flex-wrap items-center justify-between gap-4 p-6">
+                <div>
+                    <h3 class="text-lg font-semibold tracking-tight text-[#14275b] dark:text-white">
+                        Wallet Accounts
+                    </h3>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        Account holders, balances and account status.
+                    </p>
+                </div>
+
+                <p aria-live="polite" class="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+                    @totalAccounts account(s) found
+                </p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[900px] text-left text-sm">
+
+                    <thead class="border-y border-slate-100 bg-slate-50 text-xs text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
+                        <tr>
+                            <th scope="col" class="px-5 py-4 font-semibold">Account Holder</th>
+                            <th scope="col" class="px-5 py-4 font-semibold">Account Number</th>
+                            <th scope="col" class="px-5 py-4 font-semibold">Balance</th>
+                            <th scope="col" class="px-5 py-4 font-semibold">Currency</th>
+                            <th scope="col" class="px-5 py-4 font-semibold">Status</th>
+                            <th scope="col" class="px-5 py-4 font-semibold">Creation Date</th>
+                            <th scope="col" class="px-5 py-4 text-right font-semibold">Actions</th>
                         </tr>
-                    }
+                    </thead>
+
+                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+
+                        @if (Model.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="7" class="px-6 py-14 text-center">
+                                    <svg class="mx-auto mb-4 h-10 w-10 text-indigo-500 dark:text-indigo-300"
+                                         viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                         stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                                        <circle cx="11" cy="11" r="7" />
+                                        <path d="m20 20-4-4M8 11h6" />
+                                    </svg>
+                                    <p class="font-semibold text-[#14275b] dark:text-white">
+                                        No accounts found
+                                    </p>
+                                    <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                                        No accounts match the current search.
+                                    </p>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var account in Model)
+                            {
+                                <tr class="transition-colors hover:bg-slate-50 dark:hover:bg-white/5">
+
+                                    <td class="px-5 py-4">
+                                        <div class="flex items-center gap-3">
+                                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+                                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                                                    <circle cx="12" cy="8" r="4" />
+                                                    <path d="M4 21a8 8 0 0 1 16 0" />
+                                                </svg>
+                                            </span>
+                                            <span class="font-semibold text-[#14275b] dark:text-white">
+                                                @account.Prenom @account.Nom
+                                            </span>
+                                        </div>
+                                    </td>
+
+                                    <td class="whitespace-nowrap px-5 py-4 text-xs font-medium text-slate-600 dark:text-slate-300">
+                                        @account.NumeroCompte
+                                    </td>
+
+                                    <td class="whitespace-nowrap px-5 py-4 font-semibold tabular-nums text-[#14275b] dark:text-white">
+                                        @account.Solde
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        <span class="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                                            @account.Devise
+                                        </span>
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        @if (account.Statut == "Active")
+                                        {
+                                            <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                                                @account.Statut
+                                            </span>
+                                        }
+                                        else if (account.Statut == "Blocked")
+                                        {
+                                            <span class="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
+                                                <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+                                                @account.Statut
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:bg-white/5 dark:text-slate-300">
+                                                <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+                                                @account.Statut
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td class="whitespace-nowrap px-5 py-4 text-slate-600 dark:text-slate-300">
+                                        @account.DateCreation.ToString("dd/MM/yyyy")
+                                    </td>
+
+                                    <td class="px-5 py-4 text-right">
+                                        <a asp-controller="Admin" asp-action="Details" asp-route-id="@account.IdAccount"
+                                           class="inline-flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-100 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20">
+                                            Details
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M5 12h14M13 6l6 6-6 6" />
+                                            </svg>
+                                        </a>
+                                    </td>
+
+                                </tr>
+                            }
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Pagination -->
+        @if (totalPages > 1)
+        {
+            <nav aria-label="Accounts pagination" class="flex flex-wrap items-center justify-center gap-3">
+
+                @if (currentPage > 1)
+                {
+                    <a asp-controller="Admin" asp-action="Accounts"
+                       asp-route-page="@(currentPage - 1)"
+                       asp-route-search="@search" asp-route-sort="@sort"
+                       class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#141e39] dark:text-slate-300 dark:hover:bg-white/10">
+                        Previous
+                    </a>
                 }
-            </tbody>
-        </table>
+
+                <span class="px-3 text-sm font-medium text-slate-500 dark:text-slate-400">
+                    Page @currentPage of @totalPages
+                </span>
+
+                @if (currentPage < totalPages)
+                {
+                    <a asp-controller="Admin" asp-action="Accounts"
+                       asp-route-page="@(currentPage + 1)"
+                       asp-route-search="@search" asp-route-sort="@sort"
+                       class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 dark:hover:bg-indigo-500">
+                        Next
+                    </a>
+                }
+
+            </nav>
+        }
+
     </div>
-
-    @if (totalPages > 1)
-    {
-        <nav aria-label="Accounts pagination"
-             class="mt-6 flex items-center justify-center gap-3">
-
-            @if (currentPage > 1)
-            {
-                <a asp-controller="Admin"
-                   asp-action="Accounts"
-                   asp-route-page="@(currentPage - 1)"
-                   asp-route-search="@search"
-                   asp-route-sort="@sort"
-                   class="rounded-lg bg-slate-200 px-4 py-2 text-slate-800
-                          hover:bg-slate-300 dark:bg-slate-800 dark:text-white
-                          dark:hover:bg-slate-700">
-                    Previous
-                </a>
-            }
-
-            <span class="font-medium text-slate-600 dark:text-slate-300">
-                Page @currentPage of @totalPages
-            </span>
-
-            @if (currentPage < totalPages)
-            {
-                <a asp-controller="Admin"
-                   asp-action="Accounts"
-                   asp-route-page="@(currentPage + 1)"
-                   asp-route-search="@search"
-                   asp-route-sort="@sort"
-                   class="rounded-lg bg-indigo-600 px-4 py-2 text-white
-                          hover:bg-indigo-700">
-                    Next
-                </a>
-            }
-        </nav>
-    }
-
 </div>
 
 @section Scripts {
