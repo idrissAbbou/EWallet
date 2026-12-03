@@ -1,8 +1,507 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿
+@{
+    ViewData["Title"] = "Home";
+
+    var isAdmin = User.IsInRole("Admin");
+    var isClient = User.IsInRole("Client");
+    var isAuthenticated = User.Identity?.IsAuthenticated ?? false;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="space-y-12 pb-8">
+
+    <!-- HERO -->
+    <section class="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden
+                    bg-gradient-to-br from-[#e8f1ff] via-[#dce8ff] to-[#c5d8ff]
+                    dark:from-[#101a3a] dark:via-[#15285c] dark:to-[#26125c]">
+
+        <!-- Background decoration -->
+        <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl dark:bg-violet-500/20"></div>
+        <div class="pointer-events-none absolute -bottom-36 left-1/4 h-80 w-80 rounded-full bg-cyan-300/30 blur-3xl dark:bg-blue-500/15"></div>
+
+        <div class="relative mx-auto grid min-h-[650px] max-w-[1450px] items-center gap-10
+                    px-6 py-16 md:px-10 lg:grid-cols-2 lg:px-16 lg:py-20">
+
+            <!-- LEFT CONTENT -->
+            <div class="relative z-10">
+
+                <div class="mb-7 inline-flex items-center gap-2 rounded-full
+                            border border-indigo-300/60 bg-white/70 px-4 py-2
+                            text-xs font-bold tracking-wide text-indigo-700
+                            dark:border-indigo-400/25 dark:bg-white/10 dark:text-cyan-300">
+
+                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                    EWALLET DIGITAL BANKING
+                </div>
+
+                <h1 class="max-w-2xl text-5xl font-black leading-[1.08] tracking-tight
+                           text-[#14275b] dark:text-white sm:text-6xl xl:text-7xl">
+
+                    Your Money.
+
+                    <span class="block text-indigo-600 dark:text-[#7fb3ff]">
+                        Your Control.
+                    </span>
+
+                    Your Future.
+                </h1>
+
+                <p class="mt-7 max-w-lg text-base leading-8 text-slate-600 dark:text-slate-300 sm:text-lg">
+                    A smarter way to view your wallet, track financial activity,
+                    and stay in control of your money — all in one simple place.
+                </p>
+
+                <!-- ACTIONS -->
+                <div class="mt-9 flex flex-wrap gap-3">
+
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="Admin"
+                           asp-action="Accounts"
+                           class="inline-flex items-center gap-3 rounded-xl bg-indigo-600
+                                  px-7 py-3.5 text-sm font-bold text-white
+                                  shadow-lg shadow-indigo-600/20 transition
+                                  hover:-translate-y-0.5 hover:bg-indigo-700">
+
+                            Manage Accounts
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    }
+                    else if (isClient)
+                    {
+                        <a asp-controller="Wallet"
+                           asp-action="Index"
+                           class="inline-flex items-center gap-3 rounded-xl bg-indigo-600
+                                  px-7 py-3.5 text-sm font-bold text-white
+                                  shadow-lg shadow-indigo-600/20 transition
+                                  hover:-translate-y-0.5 hover:bg-indigo-700">
+
+                            Open My Wallet
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    }
+                    else if (!isAuthenticated)
+                    {
+                        <a asp-area="Identity"
+                           asp-page="/Account/Register"
+                           class="inline-flex items-center gap-3 rounded-xl bg-indigo-600
+                                  px-7 py-3.5 text-sm font-bold text-white
+                                  shadow-lg shadow-indigo-600/20 transition
+                                  hover:-translate-y-0.5 hover:bg-indigo-700">
+
+                            Get Started
+                            <span aria-hidden="true">→</span>
+                        </a>
+
+                        <a asp-area="Identity"
+                           asp-page="/Account/Login"
+                           class="inline-flex items-center rounded-xl border border-indigo-300
+                                  bg-white/70 px-7 py-3.5 text-sm font-bold text-indigo-800
+                                  transition hover:bg-white dark:border-white/20
+                                  dark:bg-white/10 dark:text-white dark:hover:bg-white/20">
+
+                            Sign In
+                        </a>
+                    }
+
+                </div>
+
+                <!-- FEATURES SUMMARY -->
+                <div class="mt-12 flex flex-wrap items-center gap-6
+                            border-t border-indigo-300/30 pt-6 text-xs font-semibold
+                            text-indigo-800 dark:border-white/15 dark:text-indigo-200">
+
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full
+                                     bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                            ✓
+                        </span>
+                        Wallet Overview
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full
+                                     bg-indigo-500/15 text-indigo-600 dark:text-cyan-300">
+                            ✓
+                        </span>
+                        Transaction History
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full
+                                     bg-violet-500/15 text-violet-600 dark:text-violet-300">
+                            ✓
+                        </span>
+                        Financial Insights
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- RIGHT ILLUSTRATION -->
+            <div class="relative flex min-h-[390px] items-center justify-center sm:min-h-[490px]">
+
+                <div class="absolute h-[340px] w-[340px] rounded-full
+                            bg-white/40 blur-sm dark:bg-indigo-400/10
+                            sm:h-[440px] sm:w-[440px]"></div>
+
+                <div class="absolute h-[290px] w-[290px] rounded-full
+                            border border-white/70 dark:border-white/15
+                            sm:h-[390px] sm:w-[390px]"></div>
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     viewBox="0 0 620 540"
+                     role="img"
+                     aria-label="Digital wallet illustration with payment card and financial activity"
+                     class="relative z-10 h-auto w-full max-w-[620px] drop-shadow-2xl">
+
+                    <defs>
+                        <linearGradient id="homePhone" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#1c3376" />
+                            <stop offset="100%" stop-color="#10193d" />
+                        </linearGradient>
+
+                        <linearGradient id="homeCard" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#3687ff" />
+                            <stop offset="55%" stop-color="#5357f7" />
+                            <stop offset="100%" stop-color="#9123e9" />
+                        </linearGradient>
+
+                        <linearGradient id="homeCoin" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#ffe99a" />
+                            <stop offset="100%" stop-color="#f9a825" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- BACKGROUND CIRCLES -->
+                    <circle cx="325" cy="260" r="208" fill="#668bff" fill-opacity=".12" />
+
+                    <circle cx="325" cy="260" r="166"
+                            fill="none" stroke="#7396ff" stroke-opacity=".3"
+                            stroke-width="2" stroke-dasharray="7 12" />
+
+                    <circle cx="80" cy="120" r="8" fill="#68b7ff" />
+                    <circle cx="535" cy="95" r="6" fill="#8c6aff" />
+                    <circle cx="530" cy="430" r="9" fill="#54d9c0" />
+
+                    <!-- SMARTPHONE -->
+                    <g transform="translate(195 30) rotate(7 120 240)">
+
+                        <rect x="0" y="0" width="250" height="475" rx="38"
+                              fill="#0d1534" stroke="#91a8ff" stroke-width="5" />
+
+                        <rect x="12" y="13" width="226" height="447" rx="29"
+                              fill="url(#homePhone)" />
+
+                        <rect x="79" y="15" width="92" height="19" rx="10"
+                              fill="#0d1534" />
+
+                        <text x="30" y="79" fill="#a6cbff"
+                              font-size="14" font-weight="600">
+                            Digital Banking
+                        </text>
+
+                        <text x="30" y="110" fill="white"
+                              font-size="28" font-weight="800">
+                            EWallet
+                        </text>
+
+                        <!-- WALLET CARD -->
+                        <rect x="27" y="137" width="196" height="126"
+                              rx="19" fill="url(#homeCard)" />
+
+                        <text x="44" y="166" fill="#e6eaff" font-size="12">
+                            MY WALLET
+                        </text>
+
+                        <rect x="45" y="183" width="25" height="19"
+                              rx="5" fill="#ffdc8a" />
+
+                        <path d="M51 183v19M45 192h25"
+                              stroke="#d19c37" stroke-width="2" />
+
+                        <text x="44" y="242" fill="white"
+                              font-size="17" font-weight="800">
+                            EWallet
+                        </text>
+
+                        <circle cx="185" cy="233" r="14"
+                                fill="white" fill-opacity=".35" />
+
+                        <circle cx="198" cy="233" r="14"
+                                fill="white" fill-opacity=".22" />
+
+                        <!-- FINANCIAL ACTIVITY CHART -->
+                        <text x="29" y="301" fill="#dae5ff"
+                              font-size="14" font-weight="700">
+                            Financial Activity
+                        </text>
+
+                        <rect x="27" y="316" width="196" height="105"
+                              rx="17" fill="#26376a" />
+
+                        <path d="M44 396 L70 381 L94 389 L119 351 L145 365 L172 337 L204 346"
+                              stroke="#5ca9ff" stroke-width="5"
+                              stroke-linejoin="round" stroke-linecap="round"
+                              fill="none" />
+
+                        <path d="M44 396 L70 381 L94 389 L119 351 L145 365 L172 337 L204 346 L204 406 L44 406Z"
+                              fill="#4e8cff" fill-opacity=".15" />
+
+                        <circle cx="172" cy="337" r="6"
+                                fill="#74dcff" stroke="#26376a" stroke-width="3" />
+                    </g>
+
+                    <!-- FLOATING INCOME CARD -->
+                    <g transform="translate(24 235)">
+
+                        <rect x="0" y="7" width="200" height="105"
+                              rx="21" fill="#17295b" fill-opacity=".15" />
+
+                        <rect x="0" y="0" width="200" height="105"
+                              rx="21" fill="white"
+                              stroke="#c5d5ff" stroke-width="2" />
+
+                        <circle cx="39" cy="40" r="22" fill="#dcfff1" />
+
+                        <path d="M39 52V29m-9 9 9-9 9 9"
+                              stroke="#059669" stroke-width="4"
+                              fill="none" stroke-linecap="round"
+                              stroke-linejoin="round" />
+
+                        <text x="73" y="36" fill="#64748b" font-size="13">
+                            Money Received
+                        </text>
+
+                        <text x="73" y="64" fill="#153675"
+                              font-size="20" font-weight="800">
+                            Income
+                        </text>
+
+                        <text x="24" y="88" fill="#818fa9" font-size="12">
+                            Transaction activity
+                        </text>
+                    </g>
+
+                    <!-- FLOATING ACCOUNT CARD -->
+                    <g transform="translate(401 135) rotate(-8 95 50)">
+
+                        <rect x="0" y="7" width="188" height="99"
+                              rx="20" fill="#182d70" fill-opacity=".16" />
+
+                        <rect width="188" height="99" rx="20"
+                              fill="#f6f9ff" stroke="#c4d4ff" stroke-width="2" />
+
+                        <circle cx="39" cy="38" r="21" fill="#e5e7ff" />
+
+                        <path d="M29 41h20M34 35h10M34 47h10"
+                              stroke="#5550e8" stroke-width="3"
+                              stroke-linecap="round" />
+
+                        <text x="72" y="34" fill="#64748b" font-size="12">
+                            Account
+                        </text>
+
+                        <text x="72" y="57" fill="#1b3271"
+                              font-size="18" font-weight="800">
+                            Overview
+                        </text>
+
+                        <text x="20" y="81" fill="#8394b5" font-size="12">
+                            Your wallet details
+                        </text>
+                    </g>
+
+                    <!-- COIN -->
+                    <g transform="translate(470 370)">
+
+                        <circle cx="48" cy="48" r="48" fill="#e99a20" />
+                        <circle cx="43" cy="42" r="42" fill="url(#homeCoin)" />
+
+                        <circle cx="43" cy="42" r="31"
+                                fill="none" stroke="#e6a832" stroke-width="3" />
+
+                        <text x="43" y="58" fill="#af7211"
+                              font-size="48" font-weight="800"
+                              text-anchor="middle">
+                            $
+                        </text>
+                    </g>
+
+                    <!-- DECORATIVE SPARKLES -->
+                    <path d="M122 77v26M109 90h26"
+                          stroke="#6c8dff" stroke-width="5"
+                          stroke-linecap="round" />
+
+                    <path d="M545 285v20M535 295h20"
+                          stroke="#7c66ea" stroke-width="4"
+                          stroke-linecap="round" />
+
+                    <path d="M148 447v18M139 456h18"
+                          stroke="#49a7ed" stroke-width="4"
+                          stroke-linecap="round" />
+
+                </svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="space-y-8">
+
+        <div class="text-center">
+            <p class="text-xs font-bold uppercase tracking-[0.18em]
+                      text-indigo-600 dark:text-cyan-400">
+                EXPLORE EWALLET
+            </p>
+
+            <h2 class="mt-3 text-3xl font-extrabold tracking-tight
+                       text-slate-900 dark:text-white">
+                Banking, made simple.
+            </h2>
+
+            <p class="mx-auto mt-3 max-w-2xl text-sm leading-7
+                      text-slate-600 dark:text-slate-400">
+                Everything you need to understand your wallet
+                and follow your financial activity.
+            </p>
+        </div>
+
+        <div class="grid gap-6 md:grid-cols-3">
+
+            <!-- FEATURE 1 -->
+            <article class="rounded-2xl border border-slate-200 bg-white p-7
+                            shadow-sm transition hover:-translate-y-1 hover:shadow-lg
+                            dark:border-white/10 dark:bg-[#141e39]">
+
+                <div class="mb-5 flex h-12 w-12 items-center justify-center
+                            rounded-2xl bg-indigo-50 text-indigo-600
+                            dark:bg-indigo-500/10 dark:text-indigo-300">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="24" height="24" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="14" rx="3" />
+                        <path d="M3 10h18" />
+                    </svg>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+                    Wallet Overview
+                </h3>
+
+                <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
+                    View your available balance and essential account
+                    information from one organized dashboard.
+                </p>
+            </article>
+
+            <!-- FEATURE 2 -->
+            <article class="rounded-2xl border border-slate-200 bg-white p-7
+                            shadow-sm transition hover:-translate-y-1 hover:shadow-lg
+                            dark:border-white/10 dark:bg-[#141e39]">
+
+                <div class="mb-5 flex h-12 w-12 items-center justify-center
+                            rounded-2xl bg-cyan-50 text-cyan-600
+                            dark:bg-cyan-500/10 dark:text-cyan-300">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="24" height="24" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M3 3v18h18" />
+                        <path d="m7 15 4-4 3 2 5-6" />
+                    </svg>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+                    Financial Analytics
+                </h3>
+
+                <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
+                    Explore income, expenses, and net flow through
+                    a clear six-month financial overview.
+                </p>
+            </article>
+
+            <!-- FEATURE 3 -->
+            <article class="rounded-2xl border border-slate-200 bg-white p-7
+                            shadow-sm transition hover:-translate-y-1 hover:shadow-lg
+                            dark:border-white/10 dark:bg-[#141e39]">
+
+                <div class="mb-5 flex h-12 w-12 items-center justify-center
+                            rounded-2xl bg-violet-50 text-violet-600
+                            dark:bg-violet-500/10 dark:text-violet-300">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="24" height="24" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M8 3h9l4 4v14H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+                        <path d="M17 3v5h4M10 13h7M10 17h7" />
+                    </svg>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+                    Transaction History
+                </h3>
+
+                <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
+                    Follow recent incoming and outgoing transactions
+                    with their amounts, dates, and status.
+                </p>
+            </article>
+
+        </div>
+    </section>
+
+    <!-- BOTTOM CTA -->
+    <section class="rounded-3xl bg-gradient-to-r from-indigo-600
+                    via-blue-600 to-violet-600 px-6 py-10
+                    text-center shadow-lg sm:px-10">
+
+        <h2 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            Your digital wallet, made simple.
+        </h2>
+
+        <p class="mx-auto mt-3 max-w-xl text-sm leading-7 text-indigo-100">
+            Access your account and explore EWallet with a consistent
+            light or dark banking experience.
+        </p>
+
+        <div class="mt-7">
+            @if (isAdmin)
+            {
+                <a asp-controller="Admin"
+                   asp-action="Accounts"
+                   class="inline-flex rounded-xl bg-white px-6 py-3 text-sm
+                          font-bold text-indigo-700 transition hover:bg-indigo-50">
+                    Go to Admin Accounts
+                </a>
+            }
+            else if (isClient)
+            {
+                <a asp-controller="Wallet"
+                   asp-action="Index"
+                   class="inline-flex rounded-xl bg-white px-6 py-3 text-sm
+                          font-bold text-indigo-700 transition hover:bg-indigo-50">
+                    Go to My Wallet
+                </a>
+            }
+            else if (!isAuthenticated)
+            {
+                <a asp-area="Identity"
+                   asp-page="/Account/Register"
+                   class="inline-flex rounded-xl bg-white px-6 py-3 text-sm
+                          font-bold text-indigo-700 transition hover:bg-indigo-50">
+                    Create an Account
+                </a>
+            }
+        </div>
+
+    </section>
+
 </div>
