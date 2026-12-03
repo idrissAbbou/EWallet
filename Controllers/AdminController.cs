@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EWallet.Data.Repositories;
 using EWallet.Models;
+using Microsoft.Data.SqlClient;
 
 namespace EWallet.Controllers;
 
@@ -45,7 +46,58 @@ public class AdminController : Controller
 
     return RedirectToAction(nameof(Categories));
 }
+    [HttpGet]
+    public async Task<IActionResult> EditCategory(int id)
+{
+    var category = await _categoryRepository.GetByIdAsync(id);
 
+    if (category == null)
+    {
+        return NotFound();
+    }
+
+    return View(category);
+}
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditCategory(Category category)
+{
+    bool updated = await _categoryRepository.UpdateAsync(category);
+
+    if (!updated)
+    {
+        return NotFound();
+    }
+
+    TempData["Success"] = "Category updated successfully.";
+
+    return RedirectToAction(nameof(Categories));
+}
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteCategory(int id)
+{
+    try
+    {
+        bool deleted = await _categoryRepository.DeleteAsync(id);
+
+        if (!deleted)
+        {
+            return NotFound();
+        }
+
+        TempData["Success"] = "Category deleted successfully.";
+
+        return RedirectToAction(nameof(Categories));
+    }
+    catch (SqlException)
+    {
+        TempData["Error"] =
+            "This category cannot be deleted because it is used in transactions.";
+
+        return RedirectToAction(nameof(Categories));
+    }
+}
     public async Task<IActionResult> Accounts(
     int page = 1,
     string search = "",
@@ -89,8 +141,8 @@ public class AdminController : Controller
        return View(account);
     }
 
-[HttpPost]
-[ValidateAntiForgeryToken]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangeStatus(int id, string newStatus)
   {
     if (newStatus != "Active" && newStatus != "Blocked")
@@ -108,8 +160,8 @@ public class AdminController : Controller
     return RedirectToAction(nameof(Details), new { id });
 }
 
-[HttpPost]
-[ValidateAntiForgeryToken]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> SoftDelete(int id)
     {
     bool deleted = await _accountRepository.SoftDeleteAsync(id);
