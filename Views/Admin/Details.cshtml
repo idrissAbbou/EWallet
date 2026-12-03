@@ -10,173 +10,156 @@
     var canChangeStatus = isActive || isBlocked;
 
     var statusClass = isActive
-        ? "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/20"
+        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
         : isBlocked
-            ? "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/20"
-            : "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-700/40 dark:text-slate-300 dark:ring-slate-600";
+            ? "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400"
+            : "bg-slate-100 text-slate-700 dark:bg-white/5 dark:text-slate-300";
+
+    var statusDot = isActive
+        ? "bg-emerald-500"
+        : isBlocked ? "bg-rose-500" : "bg-slate-400";
 }
 
 <div class="mx-auto max-w-5xl space-y-6">
 
-    <!-- PAGE HEADER -->
+    <!-- Page heading -->
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-indigo-600 dark:text-cyan-400">
-                Account Management
-            </p>
-
-            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+            <h2 class="text-2xl font-bold tracking-tight text-[#14275b] dark:text-white">
                 Account Details
-            </h1>
-
-            <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            </h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 View account information and manage its status.
             </p>
         </div>
 
-        <a asp-controller="Admin"
-           asp-action="Accounts"
-           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#17213e] dark:text-slate-200 dark:hover:bg-[#202d50]">
-            <svg xmlns="http://www.w3.org/2000/svg"
-                 width="17" height="17" viewBox="0 0 24 24"
-                 fill="none" stroke="currentColor" stroke-width="1.8"
-                 stroke-linecap="round" stroke-linejoin="round"
-                 aria-hidden="true">
+        <a asp-controller="Admin" asp-action="Accounts"
+           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-600 dark:border-white/10 dark:bg-[#141e39] dark:text-slate-300 dark:hover:bg-white/10">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m15 18-6-6 6-6" />
             </svg>
             Back to Accounts
         </a>
     </div>
 
-    <!-- ERROR MESSAGE -->
     @if (TempData["Error"] != null)
     {
-        <div role="alert"
-             class="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-800 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+        <div role="alert" class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
             @TempData["Error"]
         </div>
     }
 
-    <!-- ACCOUNT OVERVIEW -->
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#141e39]">
+    <!-- Account overview -->
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#141e39] dark:shadow-none">
 
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-6 py-5 dark:border-white/10">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-6 dark:border-white/10">
             <div class="flex items-center gap-3">
-                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-700 text-white shadow-md shadow-indigo-500/20">
-                    <svg xmlns="http://www.w3.org/2000/svg"
-                         width="22" height="22" viewBox="0 0 24 24"
-                         fill="none" stroke="currentColor" stroke-width="1.8"
-                         stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="5" width="18" height="14" rx="3" />
-                        <path d="M3 10h18" />
+                        <path d="M3 10h18M7 15h4" />
                     </svg>
-                </div>
+                </span>
 
                 <div>
-                    <h2 class="font-bold text-slate-900 dark:text-white">
+                    <h3 class="text-lg font-semibold text-[#14275b] dark:text-white">
                         Account Overview
-                    </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                    </h3>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
                         Wallet account information
                     </p>
                 </div>
             </div>
 
-            <span class="inline-flex items-center rounded-full px-3 py-1.5 text-xs font-bold ring-1 ring-inset @statusClass">
+            <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold @statusClass">
+                <span class="h-2 w-2 rounded-full @statusDot"></span>
                 @Model.Statut
             </span>
         </div>
 
-        <div class="grid gap-5 p-6 sm:grid-cols-2">
+        <div class="grid gap-4 p-6 sm:grid-cols-2">
 
-            <!-- BALANCE -->
-            <div class="rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-blue-700 p-6 text-white shadow-lg shadow-indigo-600/10 sm:col-span-2">
-                <p class="text-sm font-medium text-indigo-100">
-                    Available Balance
-                </p>
+            <!-- Balance card -->
+            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#14275b] to-[#343c94] p-6 text-white sm:col-span-2 sm:p-8">
 
-                <div class="mt-2 flex flex-wrap items-baseline gap-2">
-                    <span class="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                        @Model.Solde.ToString("N2")
-                    </span>
-                    <span class="text-base font-semibold text-indigo-100">
-                        @Model.Devise
-                    </span>
-                </div>
+                <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full border border-white/10"></div>
+                <div class="pointer-events-none absolute -right-12 -top-12 h-64 w-64 rounded-full border border-white/10"></div>
 
-                <div class="mt-5 border-t border-white/20 pt-4">
-                    <p class="text-xs text-indigo-100">
-                        Account Number
+                <div class="relative">
+                    <p class="text-sm font-medium text-indigo-100">
+                        Available Balance
                     </p>
-                    <p class="mt-1 break-all text-sm font-bold tracking-wide">
-                        @Model.NumeroCompte
-                    </p>
+
+                    <div class="mt-3 flex flex-wrap items-baseline gap-3">
+                        <span class="max-w-full break-words text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
+                            @Model.Solde.ToString("N2")
+                        </span>
+                        <span class="text-lg font-semibold text-indigo-200">
+                            @Model.Devise
+                        </span>
+                    </div>
+
+                    <div class="mt-6 border-t border-white/15 pt-5">
+                        <p class="text-xs font-medium text-indigo-200">
+                            Account Number
+                        </p>
+                        <p class="mt-2 break-all text-sm font-semibold tracking-wide">
+                            @Model.NumeroCompte
+                        </p>
+                    </div>
                 </div>
             </div>
 
-            <!-- ACCOUNT ID -->
-            <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#1b2748]">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Account ID
-                </p>
-                <p class="mt-2 break-all text-sm font-semibold text-slate-900 dark:text-white">
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5">
+                <p class="text-sm text-slate-500 dark:text-slate-400">Account ID</p>
+                <p class="mt-2 break-all text-sm font-semibold text-[#14275b] dark:text-white">
                     @Model.IdAccount
                 </p>
             </div>
 
-            <!-- USER ID -->
-            <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#1b2748]">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    User ID
-                </p>
-                <p class="mt-2 break-all text-sm font-semibold text-slate-900 dark:text-white">
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5">
+                <p class="text-sm text-slate-500 dark:text-slate-400">User ID</p>
+                <p class="mt-2 break-all text-sm font-semibold text-[#14275b] dark:text-white">
                     @Model.IdUser
                 </p>
             </div>
 
-            <!-- ACCOUNT TYPE -->
-            <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#1b2748]">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Account Type
-                </p>
-                <p class="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5">
+                <p class="text-sm text-slate-500 dark:text-slate-400">Account Type</p>
+                <p class="mt-2 text-sm font-semibold text-[#14275b] dark:text-white">
                     @Model.TypeAccount
                 </p>
             </div>
 
-            <!-- CREATION DATE -->
-            <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#1b2748]">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Creation Date
-                </p>
-                <p class="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5">
+                <p class="text-sm text-slate-500 dark:text-slate-400">Creation Date</p>
+                <p class="mt-2 text-sm font-semibold text-[#14275b] dark:text-white">
                     @Model.DateCreation.ToString("dd/MM/yyyy")
                 </p>
             </div>
+
         </div>
     </section>
 
-    <!-- ACCOUNT OWNER -->
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#141e39]">
+    <!-- Account owner -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#141e39] dark:shadow-none">
 
         <div class="mb-6 flex items-center gap-3">
-            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
-                <svg xmlns="http://www.w3.org/2000/svg"
-                     width="21" height="21" viewBox="0 0 24 24"
-                     fill="none" stroke="currentColor" stroke-width="1.8"
-                     stroke-linecap="round" stroke-linejoin="round"
-                     aria-hidden="true">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="8" r="4" />
-                    <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+                    <path d="M4 21a8 8 0 0 1 16 0" />
                 </svg>
-            </div>
+            </span>
 
             <div>
-                <h2 class="font-bold text-slate-900 dark:text-white">
+                <h3 class="text-lg font-semibold text-[#14275b] dark:text-white">
                     Account Owner
-                </h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
+                </h3>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Personal information
                 </p>
             </div>
@@ -184,102 +167,116 @@
 
         <div class="grid gap-5 sm:grid-cols-2">
             <div>
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    First Name
-                </p>
-                <p class="mt-2 font-semibold text-slate-900 dark:text-white">
+                <p class="text-sm text-slate-500 dark:text-slate-400">First Name</p>
+                <p class="mt-2 break-words text-sm font-semibold text-[#14275b] dark:text-white">
                     @Model.Prenom
                 </p>
             </div>
 
             <div>
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Last Name
-                </p>
-                <p class="mt-2 font-semibold text-slate-900 dark:text-white">
+                <p class="text-sm text-slate-500 dark:text-slate-400">Last Name</p>
+                <p class="mt-2 break-words text-sm font-semibold text-[#14275b] dark:text-white">
                     @Model.Nom
                 </p>
             </div>
 
-            <div class="sm:col-span-2">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Email Address
-                </p>
-                <p class="mt-2 break-all font-semibold text-slate-900 dark:text-white">
+            <div class="border-t border-slate-100 pt-5 dark:border-white/10 sm:col-span-2">
+                <p class="text-sm text-slate-500 dark:text-slate-400">Email Address</p>
+                <p class="mt-2 break-all text-sm font-semibold text-[#14275b] dark:text-white">
                     @Model.Email
                 </p>
             </div>
         </div>
+
     </section>
 
-    <!-- ACCOUNT ACTIONS -->
+    <!-- Account actions -->
     @if (canChangeStatus)
     {
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#141e39]">
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#141e39] dark:shadow-none">
 
-            <h2 class="font-bold text-slate-900 dark:text-white">
+            <h3 class="text-lg font-semibold text-[#14275b] dark:text-white">
                 Account Actions
-            </h2>
+            </h3>
 
-            <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            <p class="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
                 @(isActive
                     ? "Block this account to restrict its activity."
                     : "Unblock this account to restore its active status.")
             </p>
 
-            <form asp-controller="Admin"
-                  asp-action="ChangeStatus"
-                  method="post"
-                  class="mt-5">
+            <form asp-controller="Admin" asp-action="ChangeStatus" method="post" class="mt-5">
 
                 @Html.AntiForgeryToken()
 
-                <input type="hidden"
-                       name="id"
-                       value="@Model.IdAccount" />
-
-                <input type="hidden"
-                       name="newStatus"
-                       value="@(isActive ? "Blocked" : "Active")" />
+                <input type="hidden" name="id" value="@Model.IdAccount" />
+                <input type="hidden" name="newStatus" value="@(isActive ? "Blocked" : "Active")" />
 
                 <button type="submit"
                         data-confirm="@(isActive ? "Are you sure you want to block this account?" : "Are you sure you want to unblock this account?")"
-                        class="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition
-                               @(isActive ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700")">
+                        class="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white transition @(isActive ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700")">
+
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="5" y="10" width="14" height="11" rx="2" />
+                        @if (isActive)
+                        {
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                        }
+                        else
+                        {
+                            <path d="M8 10V7a4 4 0 0 1 8 0" />
+                        }
+                    </svg>
+
                     @(isActive ? "Block Account" : "Unblock Account")
                 </button>
             </form>
+
         </section>
     }
 
-    <!-- DANGER ZONE -->
-    <section class="rounded-2xl border border-rose-200 bg-white p-6 shadow-sm dark:border-rose-500/20 dark:bg-[#141e39]">
+    <!-- Danger zone -->
+    <section class="rounded-2xl border border-rose-200 bg-white p-6 dark:border-rose-500/20 dark:bg-[#141e39]">
 
-        <h2 class="font-bold text-rose-600 dark:text-rose-400">
-            Danger Zone
-        </h2>
+        <div class="flex items-start gap-3">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                    <path d="M12 9v4M12 16h.01" />
+                </svg>
+            </span>
 
-        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            This action will close and hide the account without permanently deleting its data.
-        </p>
+            <div>
+                <h3 class="text-lg font-semibold text-rose-600 dark:text-rose-400">
+                    Danger Zone
+                </h3>
+                <p class="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                    This action will close and hide the account without permanently deleting its data.
+                </p>
+            </div>
+        </div>
 
-        <form asp-controller="Admin"
-              asp-action="SoftDelete"
-              method="post"
-              class="mt-5">
+        <form asp-controller="Admin" asp-action="SoftDelete" method="post" class="mt-5">
 
             @Html.AntiForgeryToken()
 
-            <input type="hidden"
-                   name="id"
-                   value="@Model.IdAccount" />
+            <input type="hidden" name="id" value="@Model.IdAccount" />
 
             <button type="submit"
                     data-confirm="Are you sure you want to delete this account?"
-                    class="inline-flex items-center rounded-xl bg-rose-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-rose-800">
+                    class="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-5 py-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20">
+
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+                </svg>
+
                 Delete Account
             </button>
         </form>
+
     </section>
 
 </div>
