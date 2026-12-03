@@ -46,14 +46,17 @@ public class AdminController : Controller
     return RedirectToAction(nameof(Categories));
 }
 
-    public async Task<IActionResult> Accounts(int page = 1)
-    {
+    public async Task<IActionResult> Accounts(
+    int page = 1,
+    string search = "",
+    string sort = "")
+{
     const int pageSize = 10;
 
-    if (page < 1)
-        page = 1;
+    page = Math.Max(1, page);
+    search = search?.Trim() ?? "";
 
-    int totalAccounts = await _accountRepository.GetTotalCountAsync();
+    int totalAccounts = await _accountRepository.GetTotalCountAsync(search);
 
     int totalPages = (int)Math.Ceiling(
         totalAccounts / (double)pageSize);
@@ -61,14 +64,17 @@ public class AdminController : Controller
     if (totalPages > 0 && page > totalPages)
         page = totalPages;
 
-    var accounts = await _accountRepository.GetAllAsync(page, pageSize);
+    var accounts = await _accountRepository.GetAllAsync(
+        page, pageSize, search, sort);
 
     ViewBag.CurrentPage = page;
     ViewBag.TotalPages = totalPages;
     ViewBag.TotalAccounts = totalAccounts;
+    ViewBag.Search = search;
+    ViewBag.Sort = sort;
 
     return View(accounts);
- }
+}
 
 
     public async Task<IActionResult> Details(int id)

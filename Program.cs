@@ -54,6 +54,7 @@ builder.Services.AddRazorPages();
 builder.Services.AddSingleton<SqlConnectionFactory>();
 builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddScoped<AccountRepository>();
+builder.Services.AddScoped<TransactionRepository>();
 
 var app = builder.Build();
 
