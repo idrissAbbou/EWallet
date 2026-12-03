@@ -32,6 +32,18 @@ document.addEventListener("DOMContentLoaded", () => {
         updateButton();
     }
 
+    // Admin: confirm sensitive account actions
+    document.querySelectorAll("form:has([data-confirm])").forEach(form => {
+        form.addEventListener("submit", event => {
+            const button = event.submitter;
+
+            if (button?.dataset.confirm &&
+                !window.confirm(button.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+    });
+
     // Wallet Financial Chart Tooltip
     const chart = document.querySelector(
         'svg[aria-label="Income and expenses during the last six months"]'
