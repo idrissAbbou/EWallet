@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "Nouveau Transfert";
+}
+<h2>Nouveau Transfert</h2>
+@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+<form method="post">
+    <div class="mb-3">
+        <label>Numéro Compte Destinataire</label>
+        <input name="numeroDestinataire" class="form-control" required placeholder="Ex: WAL-..." />
+    </div>
+    <div class="mb-3">
+        <label>Catégorie</label>
+        <select name="categorieId" class="form-control" required>
+            @foreach (var c in (List<(int Id, string Nom)>)ViewBag.Categories)
+            {
+                <option value="@c.Id">@c.Nom</option>
+            }
+        </select>
+    </div>
+    <div class="mb-3">
+        <label>Montant (MAD)</label>
+        <input name="montant" type="number" step="0.01" min="1" class="form-control" required />
+    </div>
+    <div class="mb-3">
+        <label>Description</label>
+        <input name="description" class="form-control" />
+    </div>
+    <button class="btn btn-primary">Envoyer</button>
+    <a href="/Wallet" class="btn btn-secondary">Retour</a>
+</form>

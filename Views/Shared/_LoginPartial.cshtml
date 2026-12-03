@@ -1,15 +1,24 @@
-
 @using Microsoft.AspNetCore.Identity
 @using EWallet.Models
 
 @inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
 
 <div class="flex flex-wrap items-center gap-4 text-sm">
 
     @if (SignInManager.IsSignedIn(User))
     {
+        var currentUser = await UserManager.GetUserAsync(User);
+
         <span class="text-slate-600">
-            Hello, @User.Identity?.Name!
+            @if (currentUser != null)
+            {
+                <text>Hello, @currentUser.Prenom @currentUser.Nom!</text>
+            }
+            else
+            {
+                <text>Hello, @User.Identity?.Name!</text>
+            }
         </span>
 
         <form asp-area="Identity"
