@@ -179,83 +179,59 @@ public class TransactionRepository
         return summaries;
     }
 
-    // ================================================================
-    // VIREMENT : débiter l'émetteur, créditer le destinataire,
-    // enregistrer la transaction.
-    // Retourne null si tout est OK, sinon le message d'erreur.
-    // ================================================================
+    // VIREMENT : retourne null si OK, sinon le message d'erreur
     public async Task<string?> CreateTransferAsync(
-        int senderAccountId,
-        string receiverNumber,
-        int categoryId,
-        decimal amount,
-        string? description)
+        int senderId, string receiverNumber, int categoryId,
+        decimal amount, string? description)
     {
         await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
-        // Tout ou rien : si on sort sans Commit(), SQL Server annule tout.
+        // Si on sort sans Commit(), tout est annulé automatiquement
         await using var transaction = connection.BeginTransaction();
 
-        // 1. Chercher le compte du destinataire (avec son numéro de compte)
-        var findCmd = new SqlCommand(@"
-            SELECT id_account
-            FROM dbo.Accounts
-            WHERE numero_compte = @Number
-              AND statut = 'Active'
-              AND is_deleted = 0", connection, transaction);
-        findCmd.Parameters.AddWithValue("@Number", receiverNumber.Trim());
+        // 1. Débiter l'émetteur (seulement si le solde est suffisant)
+        var debit = new SqlCommand(@"
+            UPDATE dbo.Accounts SET solde = solde - @Amount
+            WHERE id_account = @SenderId AND statut = 'Active' AND solde >= @Amount",
+            connection, transaction);
+        debit.Parameters.AddWithValue("@Amount", amount);
+        debit.Parameters.AddWithValue("@SenderId", senderId);
 
-        object? result = await findCmd.ExecuteScalarAsync();
-
-        if (result is not int receiverAccountId)
-            return "Compte destinataire introuvable ou inactif.";
-
-        if (receiverAccountId == senderAccountId)
-            return "Vous ne pouvez pas vous envoyer de l'argent.";
-
-        // 2. Débiter l'émetteur (seulement si le solde est suffisant)
-        var debitCmd = new SqlCommand(@"
-            UPDATE dbo.Accounts
-            SET solde = solde - @Amount
-            WHERE id_account = @SenderId
-              AND statut = 'Active'
-              AND solde >= @Amount", connection, transaction);
-        debitCmd.Parameters.AddWithValue("@Amount", amount);
-        debitCmd.Parameters.AddWithValue("@SenderId", senderAccountId);
-
-        if (await debitCmd.ExecuteNonQueryAsync() == 0)
+        if (await debit.ExecuteNonQueryAsync() == 0)
             return "Solde insuffisant ou compte non actif.";
 
-        // 3. Créditer le destinataire
-        var creditCmd = new SqlCommand(@"
-            UPDATE dbo.Accounts
-            SET solde = solde + @Amount
-            WHERE id_account = @ReceiverId", connection, transaction);
-        creditCmd.Parameters.AddWithValue("@Amount", amount);
-        creditCmd.Parameters.AddWithValue("@ReceiverId", receiverAccountId);
-        await creditCmd.ExecuteNonQueryAsync();
+        // 2. Créditer le destinataire (on récupère son id)
+        var credit = new SqlCommand(@"
+            UPDATE dbo.Accounts SET solde = solde + @Amount
+            OUTPUT INSERTED.id_account
+            WHERE numero_compte = @Number AND id_account <> @SenderId
+              AND statut = 'Active' AND is_deleted = 0",
+            connection, transaction);
+        credit.Parameters.AddWithValue("@Amount", amount);
+        credit.Parameters.AddWithValue("@Number", receiverNumber.Trim());
+        credit.Parameters.AddWithValue("@SenderId", senderId);
 
-        // 4. Enregistrer la transaction dans l'historique
-        string reference = "TX" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant();
+        if (await credit.ExecuteScalarAsync() is not int receiverId)
+            return "Compte destinataire invalide.";
 
-        var insertCmd = new SqlCommand(@"
+        // 3. Enregistrer la transaction
+        var insert = new SqlCommand(@"
             INSERT INTO dbo.Transactions
                 (reference_transaction, id_compte_emetteur, id_compte_destinataire,
                  id_categorie, montant, date_validation, description, statut)
             VALUES
-                (@Reference, @SenderId, @ReceiverId,
-                 @CategoryId, @Amount, SYSUTCDATETIME(), @Description, 'Completed')",
+                (@Ref, @SenderId, @ReceiverId, @CategoryId, @Amount,
+                 SYSUTCDATETIME(), @Description, 'Completed')",
             connection, transaction);
-        insertCmd.Parameters.AddWithValue("@Reference", reference);
-        insertCmd.Parameters.AddWithValue("@SenderId", senderAccountId);
-        insertCmd.Parameters.AddWithValue("@ReceiverId", receiverAccountId);
-        insertCmd.Parameters.AddWithValue("@CategoryId", categoryId);
-        insertCmd.Parameters.AddWithValue("@Amount", amount);
-        insertCmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-        await insertCmd.ExecuteNonQueryAsync();
+        insert.Parameters.AddWithValue("@Ref", "TX" + Guid.NewGuid().ToString("N")[..16].ToUpper());
+        insert.Parameters.AddWithValue("@SenderId", senderId);
+        insert.Parameters.AddWithValue("@ReceiverId", receiverId);
+        insert.Parameters.AddWithValue("@CategoryId", categoryId);
+        insert.Parameters.AddWithValue("@Amount", amount);
+        insert.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+        await insert.ExecuteNonQueryAsync();
 
-        // 5. Tout s'est bien passé : on valide
         transaction.Commit();
         return null;
     }
