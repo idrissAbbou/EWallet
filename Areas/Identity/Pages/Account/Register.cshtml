@@ -1,86 +1,558 @@
-﻿@page
+﻿
+@page
 @model RegisterModel
+
 @{
     ViewData["Title"] = "Register";
 }
 
-<h1>@ViewData["Title"]</h1>
+<div class="mx-auto max-w-6xl py-8 lg:py-12">
 
-<div class="row">
-    <div class="col-md-4">
-        <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
-            <h2>Create a new account.</h2>
-            <hr />
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="grid overflow-hidden rounded-3xl border border-slate-200
+                bg-white shadow-xl shadow-indigo-900/5
+                dark:border-white/10 dark:bg-[#141e39]
+                lg:grid-cols-[0.9fr_1.1fr]">
 
-            <!--Custom fields in user-->
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Nom" class="form-control" placeholder="Nom" />
-                <label asp-for="Input.Nom">Nom</label>
-                <span asp-validation-for="Input.Nom" class="text-danger"></span>
-            </div>
+        <!-- BRAND PANEL -->
+        <section class="relative flex flex-col justify-between overflow-hidden
+                        bg-gradient-to-br from-[#203b85] via-[#253c99] to-[#5926a8]
+                        p-8 text-white dark:from-[#101a3a]
+                        dark:via-[#15285c] dark:to-[#26125c] sm:p-12">
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Prenom" class="form-control" placeholder="Prenom" />
-                <label asp-for="Input.Prenom">Prenom</label>
-                <span asp-validation-for="Input.Prenom" class="text-danger"></span>
-            </div>
+            <!-- BACKGROUND DECORATION -->
+            <div class="pointer-events-none absolute -right-24 -top-24
+                        h-80 w-80 rounded-full bg-indigo-400/20 blur-3xl"></div>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Telephone" class="form-control" placeholder="Telephone" />
-                <label asp-for="Input.Telephone">Telephone</label>
-                <span asp-validation-for="Input.Telephone" class="text-danger"></span>
-            </div>
-            <!--Custom fields in user-->
+            <div class="pointer-events-none absolute -bottom-20 -left-20
+                        h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl"></div>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                <label asp-for="Input.Email">Email</label>
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label asp-for="Input.Password">Password</label>
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label asp-for="Input.ConfirmPassword">Confirm Password</label>
-                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
-            </div>
-            <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
-        </form>
-    </div>
-    <div class="col-md-6 col-md-offset-2">
-        <section>
-            <h3>Use another service to register.</h3>
-            <hr />
-            @{
-                if ((Model.ExternalLogins?.Count ?? 0) == 0)
-                {
-                    <div>
-                        <p>
-                            There are no external authentication services configured. See this <a href="https://go.microsoft.com/fwlink/?LinkID=532715">article
-                            about setting up this ASP.NET application to support logging in via external services</a>.
-                        </p>
-                    </div>
-                }
-                else
-                {
-                    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
+            <div class="relative">
+
+                <!-- BRAND -->
+                <a asp-area=""
+                   asp-controller="Home"
+                   asp-action="Index"
+                   class="inline-flex items-center gap-3">
+
+                    <span class="flex h-11 w-11 items-center justify-center
+                                 rounded-xl border border-white/20 bg-white/10">
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             class="h-6 w-6"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="14" rx="3" />
+                            <path d="M3 10h18M7 15h4" />
+                        </svg>
+
+                    </span>
+
+                    <span class="text-2xl font-extrabold tracking-tight">
+                        EWallet
+                    </span>
+
+                </a>
+
+                <!-- INTRODUCTION -->
+                <div class="mt-12">
+
+                    <p class="text-xs font-bold uppercase tracking-[0.2em]
+                              text-indigo-200">
+                        Start your journey
+                    </p>
+
+                    <h1 class="mt-5 text-4xl font-black leading-tight
+                               tracking-tight sm:text-5xl">
+
+                        Your Money.
+
+                        <span class="block text-[#a6cbff]">
+                            Your Control.
+                        </span>
+
+                        Your Future.
+
+                    </h1>
+
+                    <p class="mt-6 max-w-sm text-sm leading-8 text-indigo-100">
+                        Create your EWallet account and discover a simpler
+                        way to manage your wallet and follow your financial
+                        activity.
+                    </p>
+
+                </div>
+
+                <!-- FEATURES -->
+                <div class="mt-10 space-y-6">
+
+                    <!-- FEATURE 1 -->
+                    <div class="flex items-center gap-4">
+
+                        <span class="flex h-11 w-11 shrink-0 items-center
+                                     justify-center rounded-xl
+                                     border border-white/15 bg-white/10">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 class="h-5 w-5"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="14" rx="3" />
+                                <path d="M3 10h18M7 15h4" />
+                            </svg>
+
+                        </span>
+
                         <div>
-                            <p>
-                                @foreach (var provider in Model.ExternalLogins!)
-                                {
-                                    <button type="submit" class="btn btn-primary" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
-                                }
+                            <p class="text-sm font-bold">
+                                Personal digital wallet
+                            </p>
+
+                            <p class="mt-1 text-xs text-indigo-200">
+                                Access your balance and account details.
                             </p>
                         </div>
-                    </form>
-                }
-            }
+
+                    </div>
+
+                    <!-- FEATURE 2 -->
+                    <div class="flex items-center gap-4">
+
+                        <span class="flex h-11 w-11 shrink-0 items-center
+                                     justify-center rounded-xl
+                                     border border-white/15 bg-white/10">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 class="h-5 w-5"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M3 3v18h18" />
+                                <path d="m7 15 4-4 3 2 5-6" />
+                            </svg>
+
+                        </span>
+
+                        <div>
+                            <p class="text-sm font-bold">
+                                Financial insights
+                            </p>
+
+                            <p class="mt-1 text-xs text-indigo-200">
+                                Follow your income and expenses.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <!-- FEATURE 3 -->
+                    <div class="flex items-center gap-4">
+
+                        <span class="flex h-11 w-11 shrink-0 items-center
+                                     justify-center rounded-xl
+                                     border border-white/15 bg-white/10">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 class="h-5 w-5"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                <path d="m9 12 2 2 4-4" />
+                            </svg>
+
+                        </span>
+
+                        <div>
+                            <p class="text-sm font-bold">
+                                Protected account access
+                            </p>
+
+                            <p class="mt-1 text-xs text-indigo-200">
+                                Authentication and account permissions.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- PRIVACY LINK -->
+            <div class="relative mt-12 border-t border-white/15 pt-5">
+
+                <p class="text-xs leading-6 text-indigo-200">
+                    Learn more about how EWallet handles your
+                    personal information in our
+
+                    <a asp-area=""
+                       asp-controller="Home"
+                       asp-action="Privacy"
+                       class="font-semibold text-white underline
+                              underline-offset-4 hover:text-indigo-200">
+                        Privacy Policy
+                    </a>.
+                </p>
+
+            </div>
+
         </section>
+
+        <!-- REGISTER PANEL -->
+        <section class="flex items-center justify-center px-6 py-10
+                        sm:px-12 lg:px-12 lg:py-12">
+
+            <div class="w-full max-w-lg">
+
+                <!-- FORM HEADER -->
+                <div class="mb-8">
+
+                    <p class="text-xs font-bold uppercase tracking-[0.18em]
+                              text-indigo-600 dark:text-indigo-300">
+                        Get started
+                    </p>
+
+                    <h2 class="mt-3 text-3xl font-black tracking-tight
+                               text-[#14275b] dark:text-white sm:text-4xl">
+                        Create your account.
+                    </h2>
+
+                    <p class="mt-3 text-sm leading-7 text-slate-500
+                              dark:text-slate-400">
+                        Enter your information to get started with EWallet.
+                    </p>
+
+                </div>
+
+                <!-- REGISTER FORM -->
+                <form id="registerForm"
+                      asp-route-returnUrl="@Model.ReturnUrl"
+                      method="post"
+                      class="space-y-5">
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-sm text-rose-600 dark:text-rose-400"
+                         role="alert">
+                    </div>
+
+                    <!-- PERSONAL INFORMATION -->
+                    <div class="grid gap-5 sm:grid-cols-2">
+
+                        <!-- FIRST NAME -->
+                        <div class="space-y-2">
+
+                            <label asp-for="Input.Prenom"
+                                   class="block text-sm font-semibold
+                                          text-slate-700 dark:text-slate-200">
+                                First name
+                            </label>
+
+                            <input asp-for="Input.Prenom"
+                                   autocomplete="given-name"
+                                   placeholder="First name"
+                                   class="block w-full rounded-xl border border-slate-300
+                                          bg-slate-50 px-4 py-3 text-sm text-slate-900
+                                          outline-none transition placeholder:text-slate-400
+                                          focus:border-indigo-500 focus:ring-2
+                                          focus:ring-indigo-500/20
+                                          dark:border-white/10 dark:bg-[#0b1022]
+                                          dark:text-white dark:placeholder:text-slate-500" />
+
+                            <span asp-validation-for="Input.Prenom"
+                                  class="block text-xs text-rose-600 dark:text-rose-400">
+                            </span>
+
+                        </div>
+
+                        <!-- LAST NAME -->
+                        <div class="space-y-2">
+
+                            <label asp-for="Input.Nom"
+                                   class="block text-sm font-semibold
+                                          text-slate-700 dark:text-slate-200">
+                                Last name
+                            </label>
+
+                            <input asp-for="Input.Nom"
+                                   autocomplete="family-name"
+                                   placeholder="Last name"
+                                   class="block w-full rounded-xl border border-slate-300
+                                          bg-slate-50 px-4 py-3 text-sm text-slate-900
+                                          outline-none transition placeholder:text-slate-400
+                                          focus:border-indigo-500 focus:ring-2
+                                          focus:ring-indigo-500/20
+                                          dark:border-white/10 dark:bg-[#0b1022]
+                                          dark:text-white dark:placeholder:text-slate-500" />
+
+                            <span asp-validation-for="Input.Nom"
+                                  class="block text-xs text-rose-600 dark:text-rose-400">
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <!-- EMAIL -->
+                    <div class="space-y-2">
+
+                        <label asp-for="Input.Email"
+                               class="block text-sm font-semibold
+                                      text-slate-700 dark:text-slate-200">
+                            Email address
+                        </label>
+
+                        <input asp-for="Input.Email"
+                               autocomplete="username"
+                               aria-required="true"
+                               placeholder="name@example.com"
+                               class="block w-full rounded-xl border border-slate-300
+                                      bg-slate-50 px-4 py-3 text-sm text-slate-900
+                                      outline-none transition placeholder:text-slate-400
+                                      focus:border-indigo-500 focus:ring-2
+                                      focus:ring-indigo-500/20
+                                      dark:border-white/10 dark:bg-[#0b1022]
+                                      dark:text-white dark:placeholder:text-slate-500" />
+
+                        <span asp-validation-for="Input.Email"
+                              class="block text-xs text-rose-600 dark:text-rose-400">
+                        </span>
+
+                    </div>
+
+                    <!-- PHONE NUMBER -->
+                    <div class="space-y-2">
+
+                        <label asp-for="Input.Telephone"
+                               class="block text-sm font-semibold
+                                      text-slate-700 dark:text-slate-200">
+
+                            Phone number
+
+                            <span class="ml-1 text-xs font-normal
+                                         text-slate-400 dark:text-slate-400">
+                                (Optional)
+                            </span>
+
+                        </label>
+
+                        <input asp-for="Input.Telephone"
+                               autocomplete="tel"
+                               placeholder="+212 6XX XX XX XX"
+                               class="block w-full rounded-xl border border-slate-300
+                                      bg-slate-50 px-4 py-3 text-sm text-slate-900
+                                      outline-none transition placeholder:text-slate-400
+                                      focus:border-indigo-500 focus:ring-2
+                                      focus:ring-indigo-500/20
+                                      dark:border-white/10 dark:bg-[#0b1022]
+                                      dark:text-white dark:placeholder:text-slate-500" />
+
+                        <span asp-validation-for="Input.Telephone"
+                              class="block text-xs text-rose-600 dark:text-rose-400">
+                        </span>
+
+                    </div>
+
+                    <!-- PASSWORDS -->
+                    <div class="grid gap-5 sm:grid-cols-2">
+
+                        <!-- PASSWORD -->
+                        <div class="space-y-2">
+
+                            <label asp-for="Input.Password"
+                                   class="block text-sm font-semibold
+                                          text-slate-700 dark:text-slate-200">
+                                Password
+                            </label>
+
+                            <input asp-for="Input.Password"
+                                   autocomplete="new-password"
+                                   aria-required="true"
+                                   placeholder="Create password"
+                                   class="block w-full rounded-xl border border-slate-300
+                                          bg-slate-50 px-4 py-3 text-sm text-slate-900
+                                          outline-none transition placeholder:text-slate-400
+                                          focus:border-indigo-500 focus:ring-2
+                                          focus:ring-indigo-500/20
+                                          dark:border-white/10 dark:bg-[#0b1022]
+                                          dark:text-white dark:placeholder:text-slate-500" />
+
+                            <span asp-validation-for="Input.Password"
+                                  class="block text-xs text-rose-600 dark:text-rose-400">
+                            </span>
+
+                        </div>
+
+                        <!-- CONFIRM PASSWORD -->
+                        <div class="space-y-2">
+
+                            <label asp-for="Input.ConfirmPassword"
+                                   class="block text-sm font-semibold
+                                          text-slate-700 dark:text-slate-200">
+                                Confirm password
+                            </label>
+
+                            <input asp-for="Input.ConfirmPassword"
+                                   autocomplete="new-password"
+                                   aria-required="true"
+                                   placeholder="Repeat password"
+                                   class="block w-full rounded-xl border border-slate-300
+                                          bg-slate-50 px-4 py-3 text-sm text-slate-900
+                                          outline-none transition placeholder:text-slate-400
+                                          focus:border-indigo-500 focus:ring-2
+                                          focus:ring-indigo-500/20
+                                          dark:border-white/10 dark:bg-[#0b1022]
+                                          dark:text-white dark:placeholder:text-slate-500" />
+
+                            <span asp-validation-for="Input.ConfirmPassword"
+                                  class="block text-xs text-rose-600 dark:text-rose-400">
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <!-- PASSWORD REQUIREMENTS -->
+                    <div class="rounded-xl border border-indigo-100
+                                bg-indigo-50/70 px-4 py-3
+                                dark:border-indigo-400/15
+                                dark:bg-indigo-500/10">
+
+                        <p class="text-xs font-semibold
+                                  text-indigo-800 dark:text-indigo-200">
+                            Password requirements
+                        </p>
+
+                        <p class="mt-1 text-xs leading-6
+                                  text-indigo-700 dark:text-indigo-300">
+                            At least 8 characters, including an uppercase
+                            letter, a lowercase letter, and a number.
+                        </p>
+
+                    </div>
+
+                    <!-- SUBMIT -->
+                    <button id="registerSubmit"
+                            type="submit"
+                            class="flex w-full items-center justify-center gap-3
+                                   rounded-xl bg-indigo-600 px-5 py-3.5
+                                   text-sm font-bold text-white shadow-lg
+                                   shadow-indigo-600/20 transition
+                                   hover:bg-indigo-700 focus-visible:ring-2
+                                   focus-visible:ring-indigo-400">
+
+                        Create account
+
+                        <span aria-hidden="true">→</span>
+
+                    </button>
+
+                </form>
+
+                <!-- EXTERNAL REGISTRATION -->
+                @if ((Model.ExternalLogins?.Count ?? 0) > 0)
+                {
+                    <div class="mt-6">
+
+                        <div class="flex items-center gap-4">
+
+                            <div class="h-px flex-1 bg-slate-200 dark:bg-white/10"></div>
+
+                            <span class="text-xs text-slate-500 dark:text-slate-400">
+                                Or continue with
+                            </span>
+
+                            <div class="h-px flex-1 bg-slate-200 dark:bg-white/10"></div>
+
+                        </div>
+
+                        <form id="external-account"
+                              asp-page="./ExternalLogin"
+                              asp-route-returnUrl="@Model.ReturnUrl"
+                              method="post"
+                              class="mt-5 grid gap-3">
+
+                            @foreach (var provider in Model.ExternalLogins!)
+                            {
+                                <button type="submit"
+                                        name="provider"
+                                        value="@provider.Name"
+                                        title="Register using your @provider.DisplayName account"
+                                        class="rounded-xl border border-slate-200
+                                               bg-white px-4 py-3 text-sm font-semibold
+                                               text-slate-700 transition hover:bg-slate-50
+                                               dark:border-white/10 dark:bg-[#202c52]
+                                               dark:text-white dark:hover:bg-[#293963]">
+
+                                    @provider.DisplayName
+
+                                </button>
+                            }
+
+                        </form>
+
+                    </div>
+                }
+
+                <!-- LOGIN LINK -->
+                <div class="mt-7 border-t border-slate-200 pt-6
+                            text-center dark:border-white/10">
+
+                    <p class="text-sm text-slate-600 dark:text-slate-400">
+
+                        Already have an account?
+
+                        <a asp-page="./Login"
+                           asp-route-returnUrl="@Model.ReturnUrl"
+                           class="font-bold text-indigo-600 transition
+                                  hover:text-indigo-800 dark:text-indigo-300
+                                  dark:hover:text-white">
+                            Sign in
+                        </a>
+
+                    </p>
+
+                </div>
+
+                <!-- BACK TO HOME -->
+                <div class="mt-5 text-center">
+
+                    <a asp-area=""
+                       asp-controller="Home"
+                       asp-action="Index"
+                       class="text-xs font-medium text-slate-500
+                              transition hover:text-indigo-600
+                              dark:text-slate-400 dark:hover:text-indigo-300">
+
+                        ← Back to Home
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
     </div>
+
 </div>
 
 @section Scripts {
