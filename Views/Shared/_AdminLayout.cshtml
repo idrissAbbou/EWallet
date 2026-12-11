@@ -1,6 +1,17 @@
 
+@using EWallet.Models
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
 @{
-    var displayName = User.Identity?.Name?.Split('@')[0] ?? "Admin";
+    var userEmail = User.Identity?.Name ?? "Admin";
+    var currentUser = await UserManager.GetUserAsync(User);
+    var profileName = currentUser == null
+        ? userEmail.Split('@')[0]
+        : $"{currentUser.Prenom} {currentUser.Nom}".Trim();
+    if (string.IsNullOrWhiteSpace(profileName))
+    {
+        profileName = userEmail.Split('@')[0];
+    }
 
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
@@ -22,10 +33,18 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon"
+          type="image/png"
+          sizes="512x512"
+          href="~/app-icon.png"
+          asp-append-version="true" />
 
     <title>@ViewData["Title"] - EWallet Admin</title>
 
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/lib/jdenticon/jdenticon.min.js"
+            asp-append-version="true"
+            defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@@tailwindcss/browser@4"></script>
 
     <link rel="stylesheet"
@@ -37,7 +56,7 @@
     </style>
 </head>
 
-<body class="min-h-screen bg-[#f0f4ff] text-slate-900 antialiased dark:bg-[#0b1022] dark:text-white">
+<body class="min-h-screen bg-white text-slate-900 antialiased dark:bg-[#0b1022] dark:text-white">
 
     <div class="min-h-screen lg:flex">
 
@@ -49,61 +68,60 @@
             <!-- BRAND -->
             <div class="flex items-center gap-3 px-5 py-5">
 
-                <div class="flex h-11 w-11 items-center justify-center rounded-2xl
-                            bg-gradient-to-br from-blue-500 to-violet-700
-                            text-xl font-bold text-white shadow-lg shadow-violet-600/20">
-                    E
-                </div>
+                <img src="~/app-icon.png"
+                     asp-append-version="true"
+                     alt="EWallet"
+                     class="h-11 w-11 rounded-2xl object-cover
+                            shadow-lg shadow-violet-600/20" />
 
                 <div>
                     <div class="text-lg font-extrabold tracking-tight">
                         EWallet
-                    </div>
-
-                    <div class="text-[10px] font-bold uppercase tracking-[0.18em]
-                                text-blue-500 dark:text-cyan-400">
-                        Digital Banking
                     </div>
                 </div>
 
             </div>
 
             <!-- ADMIN PROFILE -->
-            <div class="mx-4 mb-6 flex items-center gap-3 rounded-2xl
-                        border border-indigo-100 bg-indigo-50 p-3
-                        dark:border-indigo-500/20 dark:bg-[#1b274a]">
-
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
-                            bg-gradient-to-br from-cyan-500 to-indigo-600 text-white">
-
-                    <svg xmlns="http://www.w3.org/2000/svg"
-                         width="19" height="19"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="1.8"
-                         stroke-linecap="round"
-                         stroke-linejoin="round"
-                         aria-hidden="true">
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+            <div class="mx-4 mb-6 flex flex-col items-center px-3 text-center">
+                <div class="relative mb-4 h-[164px] w-[164px] rounded-full
+                            border border-slate-300 p-1.5
+                            dark:border-slate-600">
+                    <span class="pointer-events-none absolute -inset-1
+                                 -rotate-45 rounded-full border-r-2
+                                 border-t-2 border-emerald-500/80"></span>
+                    <svg width="150"
+                         height="150"
+                         viewBox="0 0 150 150"
+                         class="h-[150px] w-[150px] rounded-full"
+                         data-jdenticon-value="@userEmail"
+                         role="img"
+                         aria-label="Administrator avatar">
                     </svg>
-
                 </div>
-
-                <div class="min-w-0">
-
-                    <div class="text-xs font-semibold text-blue-600 dark:text-cyan-400">
-                        Administrator
-                    </div>
-
-                    <div class="truncate text-xs font-medium"
-                         title="@User.Identity?.Name">
-                        @User.Identity?.Name
-                    </div>
-
-                </div>
-
+                <p class="max-w-full break-words text-base font-semibold
+                          text-slate-700 dark:text-slate-200"
+                   title="@profileName">
+                    @profileName
+                </p>
+                <button id="theme-toggle"
+                        type="button"
+                        aria-label="Toggle light and dark mode"
+                        aria-pressed="false"
+                        class="mt-4 rounded-xl border
+                               border-indigo-200
+                               bg-indigo-50 px-4 py-2.5
+                               text-sm font-bold
+                               text-indigo-800
+                               shadow-sm transition
+                               hover:border-indigo-400
+                               hover:bg-indigo-100
+                               dark:border-indigo-500/30
+                               dark:bg-[#202c51]
+                               dark:text-cyan-300
+                               dark:hover:bg-[#293961]">
+                    Toggle Theme
+                </button>
             </div>
 
             <!-- NAVIGATION -->
@@ -229,41 +247,6 @@
 
         <!-- MAIN AREA -->
         <div class="min-w-0 flex-1">
-
-            <!-- HEADER -->
-            <header class="border-b border-slate-200 bg-white/90
-                           dark:border-white/10 dark:bg-[#111a34]">
-
-                <div class="flex min-h-[72px] items-center justify-between gap-4
-                            px-5 py-3 lg:px-8">
-
-                    <div class="min-w-0">
-
-                        <div class="text-[11px] font-semibold
-                                    text-blue-600 dark:text-cyan-400">
-                            Admin Banking
-                        </div>
-
-                        <h1 class="truncate text-base font-bold tracking-tight">
-                            Welcome back, @displayName!
-                        </h1>
-
-                    </div>
-
-                    <button id="theme-toggle"
-                            type="button"
-                            aria-label="Toggle theme"
-                            class="shrink-0 rounded-xl border border-slate-200
-                                   bg-slate-100 text-slate-700 transition
-                                   hover:bg-slate-200
-                                   dark:border-indigo-500/30 dark:bg-[#202c52]
-                                   dark:text-indigo-100 dark:hover:bg-[#293963]">
-                        Toggle Theme
-                    </button>
-
-                </div>
-
-            </header>
 
             <!-- PAGE CONTENT -->
             <main class="mx-auto w-full max-w-[1500px] px-5 py-6 lg:px-8 lg:py-8">

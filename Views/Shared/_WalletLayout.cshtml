@@ -1,10 +1,28 @@
 
+@using EWallet.Data.Repositories
+@using EWallet.Models
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@inject AccountRepository AccountRepository
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
 
     var isDashboard = currentController == "Wallet" && currentAction == "Index";
     var isTransfer = currentController == "Transaction" && currentAction == "Create";
+    var userEmail = User.Identity?.Name ?? "User";
+    var currentUser = await UserManager.GetUserAsync(User);
+    var account = currentUser == null
+        ? null
+        : await AccountRepository.GetByUserIdAsync(currentUser.Id);
+    var profileName = currentUser == null
+        ? userEmail.Split('@')[0]
+        : $"{currentUser.Prenom} {currentUser.Nom}".Trim();
+    if (string.IsNullOrWhiteSpace(profileName))
+    {
+        profileName = userEmail.Split('@')[0];
+    }
+    var accountNumber = account?.NumeroCompte ?? "Account number unavailable";
 
     var activeNav = "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20 hover:from-indigo-700 hover:to-violet-700";
     var normalNav = "text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-300 dark:hover:bg-indigo-500/15 dark:hover:text-cyan-300";
@@ -16,11 +34,19 @@
     <meta charset="utf-8" />
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0" />
+    <link rel="icon"
+          type="image/png"
+          sizes="512x512"
+          href="~/app-icon.png"
+          asp-append-version="true" />
 
     <title>@ViewData["Title"] - EWallet</title>
 
     <!-- Theme JavaScript -->
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/lib/jdenticon/jdenticon.min.js"
+            asp-append-version="true"
+            defer></script>
 
     <!-- Tailwind CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@@tailwindcss/browser@4"></script>
@@ -36,7 +62,7 @@
     </style>
 </head>
 
-<body class="min-h-screen bg-[#f1f5ff] text-slate-900
+<body class="min-h-screen bg-white text-slate-900
              dark:bg-[#0c1122] dark:text-white">
 
     <div class="min-h-screen lg:flex">
@@ -54,17 +80,13 @@
                 <!-- BRAND -->
                 <a asp-controller="Wallet"
                    asp-action="Index"
-                   class="flex items-center gap-3">
+                   class="flex items-center justify-center gap-3">
 
-                    <span class="flex h-11 w-11 items-center
-                                 justify-center rounded-2xl
-                                 bg-gradient-to-br
-                                 from-cyan-400 via-indigo-500
-                                 to-violet-700 text-xl
-                                 font-black text-white
-                                 shadow-lg shadow-indigo-500/25">
-                        E
-                    </span>
+                    <img src="~/app-icon.png"
+                         asp-append-version="true"
+                         alt="EWallet"
+                         class="h-11 w-11 rounded-2xl object-cover
+                                shadow-lg shadow-indigo-500/25" />
 
                     <span class="flex flex-col">
                         <span class="text-xl font-extrabold
@@ -73,64 +95,54 @@
                             EWallet
                         </span>
 
-                        <span class="text-[10px] font-semibold
-                                     uppercase tracking-[0.2em]
-                                     text-indigo-500 dark:text-cyan-400">
-                            Digital Banking
-                        </span>
                     </span>
                 </a>
 
                 <!-- PROFILE -->
-                <div class="mt-9 rounded-2xl
-                            border border-indigo-100
-                            bg-gradient-to-br
-                            from-indigo-50 to-blue-50 p-4
-                            dark:border-indigo-500/20
-                            dark:from-[#1b2850]
-                            dark:to-[#18203c]">
-
-                    <div class="flex items-center gap-3">
-
-                        <!-- Profile Icon -->
-                        <span class="flex h-11 w-11 shrink-0
-                                     items-center justify-center
-                                     rounded-xl bg-indigo-600
-                                     font-bold text-white
-                                     dark:bg-gradient-to-br
-                                     dark:from-cyan-500
-                                     dark:to-indigo-600">
-
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="20" height="20"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
-
-                                <circle cx="12" cy="8" r="4" />
-                                <path d="M4 21a8 8 0 0 1 16 0" />
-                            </svg>
-                        </span>
-
-                        <!-- User Information -->
-                        <div class="min-w-0">
-
-                            <p class="text-xs font-semibold
-                                      text-indigo-600
-                                      dark:text-cyan-400">
-                                Personal Account
-                            </p>
-
-                            <p class="mt-1 break-all text-xs font-bold
-                                      text-slate-900 dark:text-white">
-                                @User.Identity?.Name
-                            </p>
-                        </div>
+                <div class="mb-6 mt-9 flex flex-col items-center px-3 text-center">
+                    <div class="relative mb-4 h-[164px] w-[164px] rounded-full
+                                border border-slate-300 p-1.5
+                                dark:border-slate-600">
+                        <span class="pointer-events-none absolute -inset-1
+                                     -rotate-45 rounded-full border-r-2
+                                     border-t-2 border-emerald-500/80"></span>
+                        <svg width="150"
+                             height="150"
+                             viewBox="0 0 150 150"
+                             class="h-[150px] w-[150px] rounded-full"
+                             data-jdenticon-value="@userEmail"
+                             role="img"
+                             aria-label="Account avatar">
+                        </svg>
                     </div>
+                    <p class="max-w-full break-words text-base font-semibold
+                              text-slate-700 dark:text-slate-200"
+                       title="@profileName">
+                        @profileName
+                    </p>
+                    <p class="mt-1 max-w-full break-all text-sm
+                              text-slate-500 dark:text-slate-400"
+                       title="@accountNumber">
+                        @accountNumber
+                    </p>
+                    <button id="theme-toggle"
+                            type="button"
+                            aria-label="Toggle light and dark mode"
+                            aria-pressed="false"
+                            class="mt-4 rounded-xl border
+                                   border-indigo-200
+                                   bg-indigo-50 px-4 py-2.5
+                                   text-sm font-bold
+                                   text-indigo-800
+                                   shadow-sm transition
+                                   hover:border-indigo-400
+                                   hover:bg-indigo-100
+                                   dark:border-indigo-500/30
+                                   dark:bg-[#202c51]
+                                   dark:text-cyan-300
+                                   dark:hover:bg-[#293961]">
+                        Toggle Theme
+                    </button>
                 </div>
 
                 <!-- MENU TITLE -->
@@ -278,58 +290,6 @@
 
         <!-- MAIN AREA -->
         <div class="min-w-0 flex-1">
-
-            <!-- HEADER -->
-            <header class="flex flex-wrap items-center
-                           justify-between gap-4
-                           border-b border-indigo-100
-                           bg-white/90 px-6 py-5
-                           shadow-sm backdrop-blur
-                           dark:border-slate-800
-                           dark:bg-[#111a32]/95
-                           dark:shadow-none lg:px-8">
-
-                <div>
-                    <p class="text-xs font-semibold
-                              text-indigo-600 dark:text-cyan-400">
-                        Personal Banking
-                    </p>
-
-                    @{
-                        var displayName = User.Identity?.Name?
-                            .Split('@')[0] ?? "Client";
-                    }
-
-                    <h1 class="mt-1 text-xl font-extrabold
-                               tracking-tight
-                               text-indigo-950 dark:text-white">
-                        Welcome back, @displayName!
-                    </h1>
-                </div>
-
-                <div class="flex items-center gap-3">
-
-                    <!-- THEME TOGGLE -->
-                    <button id="theme-toggle"
-                            type="button"
-                            aria-label="Toggle light and dark mode"
-                            aria-pressed="false"
-                            class="rounded-xl border
-                                   border-indigo-200
-                                   bg-indigo-50 px-4 py-2.5
-                                   text-sm font-bold
-                                   text-indigo-800
-                                   shadow-sm transition
-                                   hover:border-indigo-400
-                                   hover:bg-indigo-100
-                                   dark:border-indigo-500/30
-                                   dark:bg-[#202c51]
-                                   dark:text-cyan-300
-                                   dark:hover:bg-[#293961]">
-                        Toggle Theme
-                    </button>
-                </div>
-            </header>
 
             <!-- DASHBOARD CONTENT -->
             <main class="mx-auto w-full max-w-[1500px] px-5 py-6 lg:px-8 lg:py-8">
