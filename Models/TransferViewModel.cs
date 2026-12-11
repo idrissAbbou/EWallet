@@ -5,17 +5,17 @@ namespace EWallet.ViewModels;
 
 public class TransferViewModel
 {
-    [Required(ErrorMessage = "Le numéro de compte est obligatoire.")]
-    [Display(Name = "Compte destinataire")]
+    [Required(ErrorMessage = "The recipient account number is required.")]
+    [Display(Name = "Recipient account number")]
     public string NumeroCompteDestinataire { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Le montant est obligatoire.")]
-    [Range(0.01, 1000000, ErrorMessage = "Le montant doit être supérieur à 0.")]
-    [Display(Name = "Montant")]
+    [Required(ErrorMessage = "The amount is required.")]
+    [Range(0.01, 1000000, ErrorMessage = "The amount must be greater than 0.")]
+    [Display(Name = "Amount")]
     public decimal Montant { get; set; }
 
-    [Required(ErrorMessage = "Choisissez une catégorie.")]
-    [Display(Name = "Catégorie")]
+    [Required(ErrorMessage = "Please select a category.")]
+    [Display(Name = "Category")]
     public int IdCategorie { get; set; }
 
     [StringLength(250)]
