@@ -4,53 +4,37 @@
 
 @{
     ViewData["Title"] = "Register";
+
+    var inputClass = "block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-[#0b1022] dark:text-white dark:placeholder:text-slate-500";
+
+    var labelClass = "block text-sm font-semibold text-slate-700 dark:text-slate-200";
+
+    var errorClass = "block text-xs text-rose-600 dark:text-rose-400";
 }
 
-<div class="mx-auto max-w-6xl py-8 lg:py-12">
+<div class="mx-auto max-w-6xl py-6 lg:py-8">
 
-    <div class="grid overflow-hidden rounded-3xl border border-slate-200
-                bg-white shadow-xl shadow-indigo-900/5
-                dark:border-white/10 dark:bg-[#141e39]
+    <div class="grid overflow-hidden rounded-2xl border border-slate-200
+                bg-white dark:border-white/10 dark:bg-[#141e39]
                 lg:grid-cols-[0.9fr_1.1fr]">
 
         <!-- BRAND PANEL -->
-        <section class="relative flex flex-col justify-between overflow-hidden
+        <section class="flex flex-col justify-between
                         bg-gradient-to-br from-[#203b85] via-[#253c99] to-[#5926a8]
                         p-8 text-white dark:from-[#101a3a]
-                        dark:via-[#15285c] dark:to-[#26125c] sm:p-12">
+                        dark:via-[#15285c] dark:to-[#26125c] sm:p-10">
 
-            <!-- BACKGROUND DECORATION -->
-            <div class="pointer-events-none absolute -right-24 -top-24
-                        h-80 w-80 rounded-full bg-indigo-400/20 blur-3xl"></div>
+            <div>
 
-            <div class="pointer-events-none absolute -bottom-20 -left-20
-                        h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl"></div>
-
-            <div class="relative">
-
-                <!-- BRAND -->
                 <a asp-area=""
                    asp-controller="Home"
                    asp-action="Index"
                    class="inline-flex items-center gap-3">
 
-                    <span class="flex h-11 w-11 items-center justify-center
-                                 rounded-xl border border-white/20 bg-white/10">
-
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             class="h-6 w-6"
-                             viewBox="0 0 24 24"
-                             fill="none"
-                             stroke="currentColor"
-                             stroke-width="1.8"
-                             stroke-linecap="round"
-                             stroke-linejoin="round"
-                             aria-hidden="true">
-                            <rect x="3" y="5" width="18" height="14" rx="3" />
-                            <path d="M3 10h18M7 15h4" />
-                        </svg>
-
-                    </span>
+                    <img src="~/app-icon.png"
+                         asp-append-version="true"
+                         alt="EWallet"
+                         class="h-11 w-11 rounded-xl object-cover" />
 
                     <span class="text-2xl font-extrabold tracking-tight">
                         EWallet
@@ -58,8 +42,7 @@
 
                 </a>
 
-                <!-- INTRODUCTION -->
-                <div class="mt-12">
+                <div class="mt-10">
 
                     <p class="text-xs font-bold uppercase tracking-[0.2em]
                               text-indigo-200">
@@ -88,9 +71,8 @@
                 </div>
 
                 <!-- FEATURES -->
-                <div class="mt-10 space-y-6">
+                <div class="mt-8 space-y-5">
 
-                    <!-- FEATURE 1 -->
                     <div class="flex items-center gap-4">
 
                         <span class="flex h-11 w-11 shrink-0 items-center
@@ -124,7 +106,6 @@
 
                     </div>
 
-                    <!-- FEATURE 2 -->
                     <div class="flex items-center gap-4">
 
                         <span class="flex h-11 w-11 shrink-0 items-center
@@ -158,7 +139,6 @@
 
                     </div>
 
-                    <!-- FEATURE 3 -->
                     <div class="flex items-center gap-4">
 
                         <span class="flex h-11 w-11 shrink-0 items-center
@@ -196,8 +176,7 @@
 
             </div>
 
-            <!-- PRIVACY LINK -->
-            <div class="relative mt-12 border-t border-white/15 pt-5">
+            <div class="mt-10 border-t border-white/15 pt-5">
 
                 <p class="text-xs leading-6 text-indigo-200">
                     Learn more about how EWallet handles your
@@ -217,22 +196,21 @@
         </section>
 
         <!-- REGISTER PANEL -->
-        <section class="flex items-center justify-center px-6 py-10
-                        sm:px-12 lg:px-12 lg:py-12">
+        <section class="flex items-center justify-center px-6 py-8
+                        sm:px-10 lg:py-10">
 
             <div class="w-full max-w-lg">
 
-                <!-- FORM HEADER -->
-                <div class="mb-8">
+                <div class="mb-6">
 
                     <p class="text-xs font-bold uppercase tracking-[0.18em]
                               text-indigo-600 dark:text-indigo-300">
                         Get started
                     </p>
 
-                    <h2 class="mt-3 text-3xl font-black tracking-tight
-                               text-[#14275b] dark:text-white sm:text-4xl">
-                        Create your account.
+                    <h2 class="mt-3 text-3xl font-bold tracking-tight
+                               text-[#14275b] dark:text-white">
+                        Create your account
                     </h2>
 
                     <p class="mt-3 text-sm leading-7 text-slate-500
@@ -242,69 +220,47 @@
 
                 </div>
 
-                <!-- REGISTER FORM -->
                 <form id="registerForm"
                       asp-route-returnUrl="@Model.ReturnUrl"
                       method="post"
-                      class="space-y-5">
+                      class="space-y-4">
 
                     <div asp-validation-summary="ModelOnly"
                          class="text-sm text-rose-600 dark:text-rose-400"
-                         role="alert">
-                    </div>
+                         role="alert"></div>
 
                     <!-- PERSONAL INFORMATION -->
-                    <div class="grid gap-5 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-2">
 
-                        <!-- FIRST NAME -->
                         <div class="space-y-2">
 
-                            <label asp-for="Input.Prenom"
-                                   class="block text-sm font-semibold
-                                          text-slate-700 dark:text-slate-200">
+                            <label asp-for="Input.Prenom" class="@labelClass">
                                 First name
                             </label>
 
                             <input asp-for="Input.Prenom"
                                    autocomplete="given-name"
                                    placeholder="First name"
-                                   class="block w-full rounded-xl border border-slate-300
-                                          bg-slate-50 px-4 py-3 text-sm text-slate-900
-                                          outline-none transition placeholder:text-slate-400
-                                          focus:border-indigo-500 focus:ring-2
-                                          focus:ring-indigo-500/20
-                                          dark:border-white/10 dark:bg-[#0b1022]
-                                          dark:text-white dark:placeholder:text-slate-500" />
+                                   class="@inputClass" />
 
                             <span asp-validation-for="Input.Prenom"
-                                  class="block text-xs text-rose-600 dark:text-rose-400">
-                            </span>
+                                  class="@errorClass"></span>
 
                         </div>
 
-                        <!-- LAST NAME -->
                         <div class="space-y-2">
 
-                            <label asp-for="Input.Nom"
-                                   class="block text-sm font-semibold
-                                          text-slate-700 dark:text-slate-200">
+                            <label asp-for="Input.Nom" class="@labelClass">
                                 Last name
                             </label>
 
                             <input asp-for="Input.Nom"
                                    autocomplete="family-name"
                                    placeholder="Last name"
-                                   class="block w-full rounded-xl border border-slate-300
-                                          bg-slate-50 px-4 py-3 text-sm text-slate-900
-                                          outline-none transition placeholder:text-slate-400
-                                          focus:border-indigo-500 focus:ring-2
-                                          focus:ring-indigo-500/20
-                                          dark:border-white/10 dark:bg-[#0b1022]
-                                          dark:text-white dark:placeholder:text-slate-500" />
+                                   class="@inputClass" />
 
                             <span asp-validation-for="Input.Nom"
-                                  class="block text-xs text-rose-600 dark:text-rose-400">
-                            </span>
+                                  class="@errorClass"></span>
 
                         </div>
 
@@ -313,9 +269,7 @@
                     <!-- EMAIL -->
                     <div class="space-y-2">
 
-                        <label asp-for="Input.Email"
-                               class="block text-sm font-semibold
-                                      text-slate-700 dark:text-slate-200">
+                        <label asp-for="Input.Email" class="@labelClass">
                             Email address
                         </label>
 
@@ -323,62 +277,40 @@
                                autocomplete="username"
                                aria-required="true"
                                placeholder="name@example.com"
-                               class="block w-full rounded-xl border border-slate-300
-                                      bg-slate-50 px-4 py-3 text-sm text-slate-900
-                                      outline-none transition placeholder:text-slate-400
-                                      focus:border-indigo-500 focus:ring-2
-                                      focus:ring-indigo-500/20
-                                      dark:border-white/10 dark:bg-[#0b1022]
-                                      dark:text-white dark:placeholder:text-slate-500" />
+                               class="@inputClass" />
 
                         <span asp-validation-for="Input.Email"
-                              class="block text-xs text-rose-600 dark:text-rose-400">
-                        </span>
+                              class="@errorClass"></span>
 
                     </div>
 
                     <!-- PHONE NUMBER -->
                     <div class="space-y-2">
 
-                        <label asp-for="Input.Telephone"
-                               class="block text-sm font-semibold
-                                      text-slate-700 dark:text-slate-200">
-
+                        <label asp-for="Input.Telephone" class="@labelClass">
                             Phone number
 
-                            <span class="ml-1 text-xs font-normal
-                                         text-slate-400 dark:text-slate-400">
+                            <span class="ml-1 text-xs font-normal text-slate-400">
                                 (Optional)
                             </span>
-
                         </label>
 
                         <input asp-for="Input.Telephone"
                                autocomplete="tel"
                                placeholder="+212 6XX XX XX XX"
-                               class="block w-full rounded-xl border border-slate-300
-                                      bg-slate-50 px-4 py-3 text-sm text-slate-900
-                                      outline-none transition placeholder:text-slate-400
-                                      focus:border-indigo-500 focus:ring-2
-                                      focus:ring-indigo-500/20
-                                      dark:border-white/10 dark:bg-[#0b1022]
-                                      dark:text-white dark:placeholder:text-slate-500" />
+                               class="@inputClass" />
 
                         <span asp-validation-for="Input.Telephone"
-                              class="block text-xs text-rose-600 dark:text-rose-400">
-                        </span>
+                              class="@errorClass"></span>
 
                     </div>
 
                     <!-- PASSWORDS -->
-                    <div class="grid gap-5 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-2">
 
-                        <!-- PASSWORD -->
                         <div class="space-y-2">
 
-                            <label asp-for="Input.Password"
-                                   class="block text-sm font-semibold
-                                          text-slate-700 dark:text-slate-200">
+                            <label asp-for="Input.Password" class="@labelClass">
                                 Password
                             </label>
 
@@ -386,26 +318,16 @@
                                    autocomplete="new-password"
                                    aria-required="true"
                                    placeholder="Create password"
-                                   class="block w-full rounded-xl border border-slate-300
-                                          bg-slate-50 px-4 py-3 text-sm text-slate-900
-                                          outline-none transition placeholder:text-slate-400
-                                          focus:border-indigo-500 focus:ring-2
-                                          focus:ring-indigo-500/20
-                                          dark:border-white/10 dark:bg-[#0b1022]
-                                          dark:text-white dark:placeholder:text-slate-500" />
+                                   class="@inputClass" />
 
                             <span asp-validation-for="Input.Password"
-                                  class="block text-xs text-rose-600 dark:text-rose-400">
-                            </span>
+                                  class="@errorClass"></span>
 
                         </div>
 
-                        <!-- CONFIRM PASSWORD -->
                         <div class="space-y-2">
 
-                            <label asp-for="Input.ConfirmPassword"
-                                   class="block text-sm font-semibold
-                                          text-slate-700 dark:text-slate-200">
+                            <label asp-for="Input.ConfirmPassword" class="@labelClass">
                                 Confirm password
                             </label>
 
@@ -413,54 +335,62 @@
                                    autocomplete="new-password"
                                    aria-required="true"
                                    placeholder="Repeat password"
-                                   class="block w-full rounded-xl border border-slate-300
-                                          bg-slate-50 px-4 py-3 text-sm text-slate-900
-                                          outline-none transition placeholder:text-slate-400
-                                          focus:border-indigo-500 focus:ring-2
-                                          focus:ring-indigo-500/20
-                                          dark:border-white/10 dark:bg-[#0b1022]
-                                          dark:text-white dark:placeholder:text-slate-500" />
+                                   class="@inputClass" />
 
                             <span asp-validation-for="Input.ConfirmPassword"
-                                  class="block text-xs text-rose-600 dark:text-rose-400">
-                            </span>
+                                  class="@errorClass"></span>
 
                         </div>
 
                     </div>
 
                     <!-- PASSWORD REQUIREMENTS -->
-                    <div class="rounded-xl border border-indigo-100
-                                bg-indigo-50/70 px-4 py-3
-                                dark:border-indigo-400/15
-                                dark:bg-indigo-500/10">
+                    <p class="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                        At least 8 characters, including an uppercase letter,
+                        a lowercase letter, and a number.
+                    </p>
 
-                        <p class="text-xs font-semibold
-                                  text-indigo-800 dark:text-indigo-200">
-                            Password requirements
-                        </p>
+                    <!-- PRIVACY AGREEMENT -->
+                    <div class="flex items-start gap-3">
 
-                        <p class="mt-1 text-xs leading-6
-                                  text-indigo-700 dark:text-indigo-300">
-                            At least 8 characters, including an uppercase
-                            letter, a lowercase letter, and a number.
-                        </p>
+                        <input type="checkbox"
+                               id="acceptPrivacy"
+                               name="acceptPrivacy"
+                               value="true"
+                               required
+                               class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer
+                                      accent-indigo-600" />
+
+                        <div class="text-sm leading-5 text-slate-600
+                                    dark:text-slate-300">
+
+                            <label for="acceptPrivacy">
+                                I have read and agree to the
+                            </label>
+
+                            <a asp-area=""
+                               asp-controller="Home"
+                               asp-action="Privacy"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="font-semibold text-indigo-600
+                                      hover:underline dark:text-indigo-300">
+                                Privacy Policy.
+                            </a>
+
+                        </div>
 
                     </div>
 
                     <!-- SUBMIT -->
                     <button id="registerSubmit"
                             type="submit"
-                            class="flex w-full items-center justify-center gap-3
-                                   rounded-xl bg-indigo-600 px-5 py-3.5
-                                   text-sm font-bold text-white shadow-lg
-                                   shadow-indigo-600/20 transition
+                            class="w-full rounded-xl bg-indigo-600 px-5 py-3
+                                   text-sm font-bold text-white transition
                                    hover:bg-indigo-700 focus-visible:ring-2
                                    focus-visible:ring-indigo-400">
 
                         Create account
-
-                        <span aria-hidden="true">→</span>
 
                     </button>
 
@@ -512,7 +442,7 @@
                 }
 
                 <!-- LOGIN LINK -->
-                <div class="mt-7 border-t border-slate-200 pt-6
+                <div class="mt-6 border-t border-slate-200 pt-5
                             text-center dark:border-white/10">
 
                     <p class="text-sm text-slate-600 dark:text-slate-400">
@@ -531,8 +461,7 @@
 
                 </div>
 
-                <!-- BACK TO HOME -->
-                <div class="mt-5 text-center">
+                <div class="mt-4 text-center">
 
                     <a asp-area=""
                        asp-controller="Home"
@@ -541,7 +470,7 @@
                               transition hover:text-indigo-600
                               dark:text-slate-400 dark:hover:text-indigo-300">
 
-                        ← Back to Home
+                        &larr; Back to Home
 
                     </a>
 
