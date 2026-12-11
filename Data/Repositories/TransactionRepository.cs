@@ -78,7 +78,9 @@ public class TransactionRepository
                 t.statut,
                 t.date_transaction,
                 t.date_validation,
-                t.description
+                t.description,
+                report.Prediction,
+                report.FraudScore
             FROM dbo.Transactions t
             INNER JOIN dbo.Accounts sender
                 ON sender.id_account = t.id_compte_emetteur
@@ -90,6 +92,12 @@ public class TransactionRepository
                 ON receiver_user.Id = receiver.id_user
             INNER JOIN dbo.Categories c
                 ON c.id_categorie = t.id_categorie
+            OUTER APPLY (
+                SELECT TOP (1) Prediction, FraudScore
+                FROM dbo.FraudReports
+                WHERE TransactionId = t.id_transaction
+                ORDER BY CreatedAt DESC, Id DESC
+            ) report
             ORDER BY t.date_transaction DESC, t.id_transaction DESC
             OFFSET @Offset ROWS
             FETCH NEXT @PageSize ROWS ONLY";
@@ -123,7 +131,9 @@ public class TransactionRepository
                 Status = reader.GetString(10),
                 Date = reader.GetDateTime(11),
                 ValidatedAt = reader.IsDBNull(12) ? null : reader.GetDateTime(12),
-                Description = reader.IsDBNull(13) ? null : reader.GetString(13)
+                Description = reader.IsDBNull(13) ? null : reader.GetString(13),
+                Prediction = reader.IsDBNull(14) ? null : reader.GetByte(14),
+                FraudScore = reader.IsDBNull(15) ? null : reader.GetDecimal(15)
             });
         }
 
@@ -139,6 +149,155 @@ public class TransactionRepository
 
         await using var command = new SqlCommand(query, connection);
         return Convert.ToInt32(await command.ExecuteScalarAsync());
+    }
+
+    public async Task<AdminTransactionDetailsViewModel?> GetDetailsForAdminAsync(
+        int transactionId)
+    {
+        const string query = @"
+            SELECT
+                t.id_transaction,
+                t.reference_transaction,
+                CONCAT(COALESCE(sender_user.Prenom, ''), ' ',
+                       COALESCE(sender_user.Nom, '')),
+                sender.numero_compte,
+                CONCAT(COALESCE(receiver_user.Prenom, ''), ' ',
+                       COALESCE(receiver_user.Nom, '')),
+                receiver.numero_compte,
+                t.montant,
+                sender.devise,
+                c.nom_categorie,
+                t.type_transaction,
+                t.statut,
+                t.date_transaction,
+                t.date_validation,
+                t.description,
+                t.oldbalance_org,
+                t.newbalance_orig,
+                t.oldbalance_dest,
+                t.newbalance_dest,
+                report.Id,
+                report.ModelName,
+                report.Prediction,
+                report.FraudScore,
+                report.RawModelOutput,
+                report.Baseline,
+                report.ExplanationMethod,
+                report.ShapExplanationJson,
+                report.AIReport,
+                report.CreatedAt
+            FROM dbo.Transactions t
+            INNER JOIN dbo.Accounts sender
+                ON sender.id_account = t.id_compte_emetteur
+            LEFT JOIN dbo.AspNetUsers sender_user
+                ON sender_user.Id = sender.id_user
+            INNER JOIN dbo.Accounts receiver
+                ON receiver.id_account = t.id_compte_destinataire
+            LEFT JOIN dbo.AspNetUsers receiver_user
+                ON receiver_user.Id = receiver.id_user
+            INNER JOIN dbo.Categories c
+                ON c.id_categorie = t.id_categorie
+            OUTER APPLY (
+                SELECT TOP (1)
+                    Id,
+                    ModelName,
+                    Prediction,
+                    FraudScore,
+                    RawModelOutput,
+                    Baseline,
+                    ExplanationMethod,
+                    ShapExplanationJson,
+                    AIReport,
+                    CreatedAt
+                FROM dbo.FraudReports
+                WHERE TransactionId = t.id_transaction
+                ORDER BY CreatedAt DESC, Id DESC
+            ) report
+            WHERE t.id_transaction = @TransactionId";
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@TransactionId", transactionId);
+
+        await using var reader = await command.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+            return null;
+
+        var details = new AdminTransactionDetailsViewModel
+        {
+            IdTransaction = reader.GetInt32(0),
+            Reference = reader.GetString(1),
+            SenderName = reader.GetString(2).Trim(),
+            SenderAccountNumber = reader.GetString(3),
+            RecipientName = reader.GetString(4).Trim(),
+            RecipientAccountNumber = reader.GetString(5),
+            Amount = reader.GetDecimal(6),
+            Currency = reader.GetString(7),
+            Category = reader.GetString(8),
+            Type = reader.GetString(9),
+            Status = reader.GetString(10),
+            Date = reader.GetDateTime(11),
+            ValidatedAt = reader.IsDBNull(12) ? null : reader.GetDateTime(12),
+            Description = reader.IsDBNull(13) ? null : reader.GetString(13),
+            OldBalanceOrg = reader.IsDBNull(14) ? null : reader.GetDecimal(14),
+            NewBalanceOrig = reader.IsDBNull(15) ? null : reader.GetDecimal(15),
+            OldBalanceDest = reader.IsDBNull(16) ? null : reader.GetDecimal(16),
+            NewBalanceDest = reader.IsDBNull(17) ? null : reader.GetDecimal(17)
+        };
+
+        if (!reader.IsDBNull(18))
+        {
+            details.LatestReport = new FraudReport
+            {
+                Id = reader.GetInt64(18),
+                TransactionId = details.IdTransaction,
+                ModelName = reader.GetString(19),
+                Prediction = reader.GetByte(20),
+                FraudScore = reader.GetDecimal(21),
+                RawModelOutput = reader.IsDBNull(22) ? null : reader.GetDecimal(22),
+                Baseline = reader.IsDBNull(23) ? null : reader.GetDecimal(23),
+                ExplanationMethod = reader.IsDBNull(24) ? null : reader.GetString(24),
+                ShapExplanationJson = reader.IsDBNull(25) ? null : reader.GetString(25),
+                AIReport = reader.IsDBNull(26) ? null : reader.GetString(26),
+                CreatedAt = reader.GetDateTime(27)
+            };
+        }
+
+        return details;
+    }
+
+    public async Task<PythonAnalysisRequest?> GetForAnalysisAsync(
+        int transactionId)
+    {
+        const string query = @"
+            SELECT id_transaction, UPPER(type_transaction), montant,
+                   oldbalance_org, newbalance_orig,
+                   oldbalance_dest, newbalance_dest
+            FROM dbo.Transactions
+            WHERE id_transaction = @TransactionId";
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@TransactionId", transactionId);
+
+        await using var reader = await command.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+            return null;
+
+        return new PythonAnalysisRequest
+        {
+            TransactionId = reader.GetInt32(0),
+            Type = reader.GetString(1),
+            Amount = reader.GetDecimal(2),
+            OldBalanceOrg = reader.IsDBNull(3) ? null : reader.GetDecimal(3),
+            NewBalanceOrig = reader.IsDBNull(4) ? null : reader.GetDecimal(4),
+            OldBalanceDest = reader.IsDBNull(5) ? null : reader.GetDecimal(5),
+            NewBalanceDest = reader.IsDBNull(6) ? null : reader.GetDecimal(6)
+        };
     }
 
     // Ajouter base - Transfer
@@ -277,21 +436,33 @@ public class TransactionRepository
         // Si on sort sans Commit(), tout est annulé automatiquement
         await using var transaction = connection.BeginTransaction();
 
-        // 1. Débiter l'émetteur (seulement si le solde est suffisant)
+        // Capture the balances from the same atomic updates used for the transfer.
         var debit = new SqlCommand(@"
-            UPDATE dbo.Accounts SET solde = solde - @Amount
-            WHERE id_account = @SenderId AND statut = 'Active' AND solde >= @Amount",
+            UPDATE dbo.Accounts
+            SET solde = solde - @Amount
+            OUTPUT DELETED.solde, INSERTED.solde
+            WHERE id_account = @SenderId
+              AND statut = 'Active'
+              AND solde >= @Amount",
             connection, transaction);
         debit.Parameters.AddWithValue("@Amount", amount);
         debit.Parameters.AddWithValue("@SenderId", senderId);
 
-        if (await debit.ExecuteNonQueryAsync() == 0)
-            return "Solde insuffisant ou compte non actif.";
+        decimal oldSenderBalance;
+        decimal newSenderBalance;
+        await using (var debitReader = await debit.ExecuteReaderAsync())
+        {
+            if (!await debitReader.ReadAsync())
+                return "Solde insuffisant ou compte non actif.";
 
-        // 2. Créditer le destinataire (on récupère son id)
+            oldSenderBalance = debitReader.GetDecimal(0);
+            newSenderBalance = debitReader.GetDecimal(1);
+        }
+
         var credit = new SqlCommand(@"
-            UPDATE dbo.Accounts SET solde = solde + @Amount
-            OUTPUT INSERTED.id_account
+            UPDATE dbo.Accounts
+            SET solde = solde + @Amount
+            OUTPUT INSERTED.id_account, DELETED.solde, INSERTED.solde
             WHERE numero_compte = @Number AND id_account <> @SenderId
               AND statut = 'Active' AND is_deleted = 0",
             connection, transaction);
@@ -299,17 +470,29 @@ public class TransactionRepository
         credit.Parameters.AddWithValue("@Number", receiverNumber.Trim());
         credit.Parameters.AddWithValue("@SenderId", senderId);
 
-        if (await credit.ExecuteScalarAsync() is not int receiverId)
-            return "Compte destinataire invalide.";
+        int receiverId;
+        decimal oldReceiverBalance;
+        decimal newReceiverBalance;
+        await using (var creditReader = await credit.ExecuteReaderAsync())
+        {
+            if (!await creditReader.ReadAsync())
+                return "Compte destinataire invalide.";
 
-        // 3. Enregistrer la transaction
+            receiverId = creditReader.GetInt32(0);
+            oldReceiverBalance = creditReader.GetDecimal(1);
+            newReceiverBalance = creditReader.GetDecimal(2);
+        }
+
         var insert = new SqlCommand(@"
             INSERT INTO dbo.Transactions
                 (reference_transaction, id_compte_emetteur, id_compte_destinataire,
-                 id_categorie, montant, date_validation, description, statut)
+                 id_categorie, montant, date_validation, description, statut,
+                 oldbalance_org, newbalance_orig, oldbalance_dest, newbalance_dest)
             VALUES
                 (@Ref, @SenderId, @ReceiverId, @CategoryId, @Amount,
-                 SYSUTCDATETIME(), @Description, 'Completed')",
+                 SYSUTCDATETIME(), @Description, 'Completed',
+                 @OldSenderBalance, @NewSenderBalance,
+                 @OldReceiverBalance, @NewReceiverBalance)",
             connection, transaction);
         insert.Parameters.AddWithValue("@Ref", "TX" + Guid.NewGuid().ToString("N")[..16].ToUpper());
         insert.Parameters.AddWithValue("@SenderId", senderId);
@@ -317,6 +500,10 @@ public class TransactionRepository
         insert.Parameters.AddWithValue("@CategoryId", categoryId);
         insert.Parameters.AddWithValue("@Amount", amount);
         insert.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+        insert.Parameters.AddWithValue("@OldSenderBalance", oldSenderBalance);
+        insert.Parameters.AddWithValue("@NewSenderBalance", newSenderBalance);
+        insert.Parameters.AddWithValue("@OldReceiverBalance", oldReceiverBalance);
+        insert.Parameters.AddWithValue("@NewReceiverBalance", newReceiverBalance);
         await insert.ExecuteNonQueryAsync();
 
         transaction.Commit();

@@ -8,7 +8,8 @@
     var isAccounts = currentController == "Admin" &&
         (currentAction == "Accounts" || currentAction == "Details");
     var isTransactions = currentController == "Admin" &&
-        currentAction == "Transactions";
+        (currentAction == "Transactions" ||
+         currentAction == "TransactionDetails");
     var isHome = currentController == "Home" && currentAction == "Index";
     var isPrivacy = currentController == "Home" && currentAction == "Privacy";
 

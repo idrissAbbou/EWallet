@@ -55,6 +55,15 @@ builder.Services.AddSingleton<SqlConnectionFactory>();
 builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddScoped<AccountRepository>();
 builder.Services.AddScoped<TransactionRepository>();
+builder.Services.AddHttpClient<EWallet.Services.PythonAgentClient>(client =>
+{
+    var agentBaseUrl = builder.Configuration["PythonAgent:BaseUrl"]
+        ?? throw new InvalidOperationException(
+            "PythonAgent:BaseUrl is not configured.");
+
+    client.BaseAddress = new Uri(agentBaseUrl);
+    client.Timeout = TimeSpan.FromMinutes(6);
+});
 
 var app = builder.Build();
 

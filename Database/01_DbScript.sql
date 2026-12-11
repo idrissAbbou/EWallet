@@ -125,6 +125,14 @@ BEGIN
 
         montant DECIMAL(18,2) NOT NULL,
 
+        oldbalance_org DECIMAL(18,2) NULL,
+
+        newbalance_orig DECIMAL(18,2) NULL,
+
+        oldbalance_dest DECIMAL(18,2) NULL,
+
+        newbalance_dest DECIMAL(18,2) NULL,
+
         date_transaction DATETIME2 NOT NULL
             CONSTRAINT DF_Transactions_Date DEFAULT SYSUTCDATETIME(),
 
@@ -168,41 +176,62 @@ END;
 GO
 
 /* =====================================================
-   6. FRAUD DETECTIONS
-   One transaction can have zero or one fraud result.
+   6. FRAUD REPORTS
    ===================================================== */
 
-IF OBJECT_ID(N'dbo.FraudDetections', N'U') IS NULL
+IF OBJECT_ID(N'dbo.FraudReports', N'U') IS NULL
 BEGIN
-    CREATE TABLE dbo.FraudDetections
+    CREATE TABLE dbo.FraudReports
     (
-        id_fraude INT IDENTITY(1,1) PRIMARY KEY,
+        Id BIGINT IDENTITY(1,1) NOT NULL
+            CONSTRAINT PK_FraudReports PRIMARY KEY,
 
-        id_transaction INT NOT NULL UNIQUE,
+        TransactionId INT NOT NULL,
 
-        score_risque DECIMAL(5,2) NOT NULL,
+        ModelName NVARCHAR(50) NOT NULL
+            CONSTRAINT DF_FraudReports_Model DEFAULT N'XGBoost',
 
-        raison NVARCHAR(500) NULL,
+        Prediction TINYINT NOT NULL,
 
-        date_detection DATETIME2 NOT NULL
-            CONSTRAINT DF_Fraud_Date DEFAULT SYSUTCDATETIME(),
+        FraudScore DECIMAL(18,10) NOT NULL,
 
-        decision_ia NVARCHAR(20) NOT NULL,
+        RawModelOutput DECIMAL(18,8) NULL,
 
-        CONSTRAINT FK_Fraud_Transactions
-            FOREIGN KEY (id_transaction)
+        Baseline DECIMAL(18,8) NULL,
+
+        ExplanationMethod NVARCHAR(50) NULL,
+
+        ShapExplanationJson NVARCHAR(MAX) NULL,
+
+        AIReport NVARCHAR(MAX) NULL,
+
+        CreatedAt DATETIME2(3) NOT NULL
+            CONSTRAINT DF_FraudReports_CreatedAt DEFAULT SYSUTCDATETIME(),
+
+        CONSTRAINT FK_FraudReports_Transaction
+            FOREIGN KEY (TransactionId)
             REFERENCES dbo.Transactions(id_transaction),
 
-        CONSTRAINT CK_Fraud_Score
-            CHECK (score_risque BETWEEN 0 AND 100),
+        CONSTRAINT CK_FraudReports_FraudScore
+            CHECK (FraudScore BETWEEN 0 AND 1),
 
-        CONSTRAINT CK_Fraud_Decision
-            CHECK (decision_ia IN (
-                N'Approved',
-                N'Review',
-                N'Blocked'
-            ))
+        CONSTRAINT CK_FraudReports_Prediction
+            CHECK (Prediction IN (0, 1)),
+
+        CONSTRAINT CK_FraudReports_ShapJson
+            CHECK (ShapExplanationJson IS NULL OR ISJSON(ShapExplanationJson) = 1)
     );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = N'IX_FraudReports_TransactionId'
+      AND object_id = OBJECT_ID(N'dbo.FraudReports')
+)
+BEGIN
+    CREATE INDEX IX_FraudReports_TransactionId
+    ON dbo.FraudReports(TransactionId, CreatedAt DESC);
 END;
 GO
 

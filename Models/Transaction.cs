@@ -14,6 +14,14 @@ public class Transaction
 
     public decimal Montant { get; set; }
 
+    public decimal? OldBalanceOrg { get; set; }
+
+    public decimal? NewBalanceOrig { get; set; }
+
+    public decimal? OldBalanceDest { get; set; }
+
+    public decimal? NewBalanceDest { get; set; }
+
     public DateTime DateTransaction { get; set; }
 
     public DateTime? DateValidation { get; set; }

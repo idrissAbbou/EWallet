@@ -29,4 +29,8 @@ public class AdminTransactionListItemViewModel
     public DateTime? ValidatedAt { get; set; }
 
     public string? Description { get; set; }
+
+    public byte? Prediction { get; set; }
+
+    public decimal? FraudScore { get; set; }
 }
