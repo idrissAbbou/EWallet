@@ -70,103 +70,69 @@ flowchart TB
 ## 5.1.1 Diagramme de Cas d'Utilisation
 ```mermaid
 flowchart LR
-    %% Acteurs
-    U(["👤 Utilisateur"])
     C(["👤 Client"])
     A(["👤 Admin"])
     IA(["🤖 Système IA<br/>Détection de fraude"])
 
-    %% Héritage
-    C -. "hérite de" .-> U
-    A -. "hérite de" .-> U
-
     subgraph SYS["Système WalletDB - E-Wallet"]
-        direction LR
-        %% Cas communs (Utilisateur)
-        UC1(["S'authentifier"])
-        UC2(["Gérer son profil"])
+        direction TB
 
-        %% Cas Client (Compte unique 1,1)
-        UC6(["S'inscrire"])
-        UC3(["Consulter son compte"])
-        UC4(["Consulter l'historique"])
-        UC5(["Consulter le solde"])
-        UC7(["Effectuer une transaction"])
-        UC8(["Vérifier le solde disponible"])
-        UC9(["Classifier la transaction"])
-        UC10(["Analyser le risque de fraude"])
+        subgraph COM["Cas communs (Client et Admin)"]
+            direction TB
+            UC1(["S'authentifier"])
+            UC2(["Gérer son profil"])
+        end
 
-        %% Cas Admin
-        UC11(["Gérer les comptes"])
-        UC12(["Gérer les utilisateurs"])
-        UC13(["Gérer les catégories"])
-        UC14(["Valider ou bloquer une transaction suspecte"])
-        UC15(["Consulter les alertes de fraude"])
+        subgraph CLI["Espace Client"]
+            direction TB
+            UC6(["S'inscrire"])
+            UC3(["Consulter son compte"])
+            UC5(["Consulter le solde"])
+            UC4(["Consulter l'historique"])
+            UC7(["Effectuer une transaction"])
+            UC8(["Vérifier le solde disponible"])
+            UC9(["Classifier la transaction"])
+            UC10(["Analyser le risque de fraude"])
+        end
+
+        subgraph ADM["Espace Admin"]
+            direction TB
+            UC11(["Gérer les comptes"])
+            UC12(["Gérer les utilisateurs"])
+            UC13(["Gérer les catégories"])
+            UC15(["Consulter les alertes de fraude"])
+            UC14(["Valider ou bloquer une transaction suspecte"])
+        end
     end
 
-    %% Utilisateur (commun)
-    U --- UC1
-    U --- UC2
-
-    %% Client (avec son compte unique 1,1)
+    C --- UC1
+    C --- UC2
     C --- UC6
     C --- UC3
     C --- UC4
     C --- UC7
 
-    %% Admin
+    A --- UC1
+    A --- UC2
     A --- UC11
     A --- UC12
     A --- UC13
     A --- UC15
+    A --- UC14
 
-    %% Include / Extend
     UC3 -. "include" .-> UC5
     UC7 -. "include" .-> UC8
     UC7 -. "include" .-> UC9
     UC7 -. "include" .-> UC10
     UC14 -. "extend" .-> UC15
 
-    %% Connexion IA
     UC10 --- IA
-```
-## 5.1.2 Diagramme de Séquence
 
-```mermaid
-sequenceDiagram
-    actor C as Client
-    participant Sys as Système E-Wallet
-    participant Acc as Compte (ACCOUNT)
-    participant Tr as Transaction (TRANSACTION)
-    participant IA as Système IA (FRAUDDETECTION)
-
-    C->>Sys: 1. Saisir virement (montant, destinataire, catégorie)
-    
-    %% Vérification du solde (entité ACCOUNT)
-    Sys->>Acc: 2. Vérifier solde (compte émetteur)
-    Acc-->>Sys: Solde suffisant
-
-    %% Analyse de fraude (entité FRAUDDETECTION)
-    Sys->>IA: 3. Analyser le risque de fraude
-    IA-->>Sys: Score risque & décision IA (OK)
-
-    alt Transaction valide (Pas de fraude)
-        %% Enregistrement (entités TRANSACTION et CATEGORIE)
-        Sys->>Tr: 4. Créer transaction (liée à id_categorie)
-        Tr-->>Sys: Transaction enregistrée
-        
-        %% Mise à jour des comptes (Envoie / Reçoit)
-        Sys->>Acc: 5. Débiter compte émetteur & Créditer destinataire
-        Acc-->>Sys: Soldes mis à jour
-        
-        Sys-->>C: 6. Confirmation de la transaction
-    else Transaction suspecte (Fraude détectée)
-        Sys->>IA: Enregistrer alerte (score_risque, raison)
-        Sys-->>C: Transaction bloquée (En attente validation Admin)
-    end
+    classDef actor fill:#fff,stroke:#333,stroke-width:2px;
+    class C,A,IA actor;
 ```
 
-## 5.1.3 Diagramme de Classes
+## 5.1.2 Diagramme de Classes
 
 ```mermaid
 classDiagram
