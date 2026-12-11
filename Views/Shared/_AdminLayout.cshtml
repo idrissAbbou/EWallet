@@ -2,6 +2,7 @@
 @using EWallet.Models
 @using Microsoft.AspNetCore.Identity
 @inject UserManager<ApplicationUser> UserManager
+
 @{
     var userEmail = User.Identity?.Name ?? "Admin";
     var currentUser = await UserManager.GetUserAsync(User);
@@ -70,7 +71,11 @@
                       lg:flex-col lg:border-b-0 lg:border-r">
 
             <!-- BRAND -->
-            <div class="flex items-center justify-center gap-3 px-5 py-5">
+            <a asp-area=""
+               asp-controller="Home"
+               asp-action="Index"
+               aria-label="EWallet Home"
+               class="flex items-center justify-center gap-3 px-5 py-5">
 
                 <img src="~/app-icon.png"
                      asp-append-version="true"
@@ -84,7 +89,7 @@
                     </div>
                 </div>
 
-            </div>
+            </a>
 
             <!-- ADMIN PROFILE -->
             <div class="mx-4 mb-6 flex flex-col items-center px-3 text-center">
