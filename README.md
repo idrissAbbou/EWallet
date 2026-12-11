@@ -50,87 +50,174 @@ flowchart TB
         SERVICE --> REPO
     end
 
-    DB[("SQL Server Database")]
+    DB[("SQL Server<br/>EWallet<br/>Transactions + FraudReports")]
 
-    subgraph ML["Python ML Service"]
-        API["FastAPI<br/>Prediction Endpoint"]
-        MODEL["XGBoost Model<br/>model.pkl"]
-        API --> MODEL
+    subgraph AGENT["Agent IA (Python)"]
+        direction TB
+        FE["Feature Engineering<br/>(errorBalance, ...)"]
+        MODEL["Modèle XGBoost<br/>Prediction + FraudScore"]
+        SHAP["Explicabilité SHAP"]
+        REPORT["Agent d'investigation<br/>Génération du rapport (AIReport)"]
+        FE --> MODEL --> SHAP --> REPORT
     end
 
     USER <-->|HTTP / HTTPS| CTRL
-    REPO <-->|SQL Queries| DB
-    SERVICE <-->|HTTP REST / JSON| API
+    REPO <-->|"SQL : transactions + dernier rapport (OUTER APPLY)"| DB
+    DB -->|"1. Lecture des transactions"| FE
+    REPORT -->|"2. Écriture du rapport dans dbo.FraudReports"| DB
 ```
+
+**Fonctionnement de la connexion entre l'application et l'agent IA :**
+
+1. L'application ASP.NET Core MVC enregistre les transactions dans SQL Server (table `Transactions`, avec les soldes avant et après).
+2. L'agent IA (Python) lit ces transactions dans la base, applique le *feature engineering*, puis le modèle **XGBoost** calcule la prédiction (`Prediction` : 1 = fraude, 0 = légitime) et le score (`FraudScore`).
+3. **SHAP** explique la décision du modèle, et l'agent d'investigation rédige un rapport (`AIReport`) destiné à l'analyste.
+4. L'agent écrit le résultat dans la table `dbo.FraudReports` (une ligne liée à `TransactionId`).
+5. L'application relit ces résultats : pour chaque transaction, le Repository joint le **dernier rapport** avec un `OUTER APPLY`, et la vue Razor l'affiche. Une prédiction vide signifie que la transaction n'est pas encore analysée.
+
+Les deux parties ne s'appellent donc pas directement : elles communiquent **uniquement par la base de données partagée**.
+
 
 ## 5 La conception
 
 ## 5.1. Conception  Uml
 
 ## 5.1.1 Diagramme de Cas d'Utilisation
+Pour faciliter la lecture, le diagramme est présenté en deux parties : l'espace Client et l'espace Admin.
+
+**a) Espace Client**
+
 ```mermaid
 flowchart LR
-    %% Acteurs
-    U(["👤 Utilisateur"])
     C(["👤 Client"])
-    A(["👤 Admin"])
-    IA(["🤖 Système IA<br/>Détection de fraude"])
 
-    %% Héritage
-    C -. "hérite de" .-> U
-    A -. "hérite de" .-> U
+    C --- UC1(["S'authentifier"])
+    C --- UC6(["S'inscrire"])
+    C --- UC2(["Gérer son profil"])
+    C --- UC3(["Consulter son compte"])
+    C --- UC4(["Consulter l'historique"])
+    C --- UC7(["Effectuer une transaction"])
 
-    subgraph SYS["Système WalletDB - E-Wallet"]
-        direction LR
-        %% Cas communs (Utilisateur)
-        UC1(["S'authentifier"])
-        UC2(["Gérer son profil"])
+    UC3 -. "include" .-> UC5(["Consulter le solde"])
 
-        %% Cas Client (Compte unique 1,1)
-        UC6(["S'inscrire"])
-        UC3(["Consulter son compte"])
-        UC4(["Consulter l'historique"])
-        UC5(["Consulter le solde"])
-        UC7(["Effectuer une transaction"])
-        UC8(["Vérifier le solde disponible"])
-        UC9(["Classifier la transaction"])
-        UC10(["Analyser le risque de fraude"])
+    UC7 -. "include" .-> UC8(["Vérifier le solde disponible"])
+    UC7 -. "include" .-> UC9(["Classifier la transaction"])
+    UC7 -. "include" .-> UC10(["Analyser le risque de fraude"])
 
-        %% Cas Admin
-        UC11(["Gérer les comptes"])
-        UC12(["Gérer les utilisateurs"])
-        UC13(["Gérer les catégories"])
-        UC14(["Valider ou bloquer une transaction suspecte"])
-        UC15(["Consulter les alertes de fraude"])
-    end
-
-    %% Utilisateur (commun)
-    U --- UC1
-    U --- UC2
-
-    %% Client (avec son compte unique 1,1)
-    C --- UC6
-    C --- UC3
-    C --- UC4
-    C --- UC7
-
-    %% Admin
-    A --- UC11
-    A --- UC12
-    A --- UC13
-    A --- UC15
-
-    %% Include / Extend
-    UC3 -. "include" .-> UC5
-    UC7 -. "include" .-> UC8
-    UC7 -. "include" .-> UC9
-    UC7 -. "include" .-> UC10
-    UC14 -. "extend" .-> UC15
-
-    %% Connexion IA
-    UC10 --- IA
+    UC10 --- IA(["🤖 Système IA"])
 ```
 
+**b) Espace Admin**
+
+```mermaid
+flowchart LR
+    A(["👤 Admin"])
+
+    A --- UC1(["S'authentifier"])
+    A --- UC2(["Gérer son profil"])
+    A --- UC11(["Gérer les comptes"])
+    A --- UC12(["Gérer les utilisateurs"])
+    A --- UC13(["Gérer les catégories"])
+    A --- UC15(["Consulter les alertes de fraude"])
+    A --- UC14(["Valider ou bloquer une transaction suspecte"])
+
+    UC14 -. "extend" .-> UC15
+```
+
+## 5.1.1 Diagramme de Classe
+
+```mermaid
+classDiagram
+    direction LR
+
+    class ApplicationUser {
+        -int Id
+        -string UserName
+        -string Email
+        -string PasswordHash
+        -string PhoneNumber
+        +sAuthentifier() bool
+        +modifierProfil() void
+        +consulterCompte() Account
+    }
+
+    class Account {
+        -int id_account
+        -string numero_compte
+        -string type_account
+        -decimal solde
+        -string devise
+        -datetime date_creation
+        -StatutCompte statut
+        -bool is_deleted
+        +consulterSolde() decimal
+        +debiter(montant) void
+        +crediter(montant) void
+        +verifierSolde(montant) bool
+    }
+
+    class Categorie {
+        -int id_categorie
+        -string nom_categorie
+        -string type_categorie
+        -string description
+        +classifier(transaction) void
+    }
+
+    class Transaction {
+        -int id_transaction
+        -string reference_transaction
+        -decimal montant
+        -decimal oldbalance_org
+        -decimal newbalance_orig
+        -decimal oldbalance_dest
+        -decimal newbalance_dest
+        -datetime date_transaction
+        -datetime date_validation
+        -string type_transaction
+        -string description
+        -StatutTransaction statut
+        +effectuer() bool
+        +annuler() void
+        +consulterHistorique() List~Transaction~
+    }
+
+    class FraudReport {
+        -long Id
+        -string ModelName
+        -byte Prediction
+        -decimal FraudScore
+        -decimal RawModelOutput
+        -decimal Baseline
+        -string ExplanationMethod
+        -string ShapExplanationJson
+        -string AIReport
+        -datetime CreatedAt
+        +analyser(transaction) decimal
+        +decider() string
+    }
+
+    class StatutCompte {
+        <<enumeration>>
+        Active
+        Blocked
+        Closed
+    }
+
+    class StatutTransaction {
+        <<enumeration>>
+        Pending
+        Completed
+        Failed
+        Cancelled
+    }
+
+    ApplicationUser "1" --> "0..1" Account : possède
+    Account "1" --> "0..*" Transaction : "envoie (compte émetteur)"
+    Account "1" --> "0..*" Transaction : "reçoit (compte destinataire)"
+    Categorie "1" --> "0..*" Transaction : classifie
+    Transaction "1" --> "0..*" FraudReport : génère
+```
 
 
  ## 5.2. Conception de la base de données
@@ -146,13 +233,11 @@ classDiagram
     direction LR
 
     class USER {
-         id_user
-         nom
-         prenom
-         email
-         mot_de_passe
-         telephone
-         role
+         Id
+         UserName
+         Email
+         PasswordHash
+         PhoneNumber
     }
 
     class ACCOUNT {
@@ -160,15 +245,22 @@ classDiagram
          numero_compte
          type_account
          solde
+         devise
          date_creation
          statut
-         devise
+         is_deleted
     }
 
     class TRANSACTION {
          id_transaction
+         reference_transaction
          montant
+         oldbalance_org
+         newbalance_orig
+         oldbalance_dest
+         newbalance_dest
          date_transaction
+         date_validation
          type_transaction
          description
          statut
@@ -181,82 +273,97 @@ classDiagram
          description
     }
 
-    class FRAUDDETECTION {
-         id_fraude
-         score_risque
-         raison
-         date_detection
-         decision_ia
+    class FRAUDREPORT {
+         Id
+         ModelName
+         Prediction
+         FraudScore
+         RawModelOutput
+         Baseline
+         ExplanationMethod
+         ShapExplanationJson
+         AIReport
+         CreatedAt
     }
 
-    %% Relations et cardinalités du MCD d'origine
+    %% Relations et cardinalités
     USER "0..1" -- "1,1" ACCOUNT : "Possède"
     ACCOUNT "1,1" -- "0..N" TRANSACTION : "Envoie"
     ACCOUNT "1,1" -- "0..N" TRANSACTION : "Reçoit"
-    CATEGORIE "0..N" -- "1,1" TRANSACTION : "Classifie"
-    TRANSACTION "1,1" -- "1,1" FRAUDDETECTION : "Génère"
+    CATEGORIE "1,1" -- "0..N" TRANSACTION : "Classifie"
+    TRANSACTION "1,1" -- "0..N" FRAUDREPORT : "Génère"
 ```
 
 ## 5.2.2 Modèle Logique de Données (MLD)
-
 ```mermaid
 erDiagram
-    USER {
-        int id_user PK
-        string nom
-        string prenom
-        string email
-        string mot_de_passe
-        string telephone
-        string role
+    ASPNETUSERS {
+        int Id PK
+        string UserName
+        string Email
+        string PasswordHash
+        string PhoneNumber
     }
 
-    ACCOUNT {
+    ACCOUNTS {
         int id_account PK
         string numero_compte
         string type_account
         decimal solde
+        string devise
         datetime date_creation
         string statut
-        string devise
+        boolean is_deleted
         int id_user FK
     }
 
-    CATEGORIE {
+    CATEGORIES {
         int id_categorie PK
         string nom_categorie
         string type_categorie
         string description
     }
 
-    TRANSACTION {
+    TRANSACTIONS {
         int id_transaction PK
+        string reference_transaction
         decimal montant
+        decimal oldbalance_org
+        decimal newbalance_orig
+        decimal oldbalance_dest
+        decimal newbalance_dest
         datetime date_transaction
+        datetime date_validation
         string type_transaction
         string description
         string statut
-        int id_account_emetteur FK
-        int id_account_destinataire FK
+        int id_compte_emetteur FK
+        int id_compte_destinataire FK
         int id_categorie FK
     }
 
-    FRAUDDETECTION {
-        int id_fraude PK
-        decimal score_risque
-        string raison
-        datetime date_detection
-        boolean decision_ia
-        int id_transaction FK
+    FRAUDREPORTS {
+        long Id PK
+        string ModelName
+        int Prediction
+        decimal FraudScore
+        decimal RawModelOutput
+        decimal Baseline
+        string ExplanationMethod
+        string ShapExplanationJson
+        string AIReport
+        datetime CreatedAt
+        int TransactionId FK
     }
 
-    USER ||--o| ACCOUNT : "possède"
-    ACCOUNT ||--o{ TRANSACTION : "envoie"
-    ACCOUNT ||--o{ TRANSACTION : "reçoit"
-    CATEGORIE ||--o{ TRANSACTION : "classifie"
-    TRANSACTION ||--|| FRAUDDETECTION : "génère"
-
+    ASPNETUSERS ||--o| ACCOUNTS : "possède"
+    ACCOUNTS ||--o{ TRANSACTIONS : "envoie"
+    ACCOUNTS ||--o{ TRANSACTIONS : "reçoit"
+    CATEGORIES ||--o{ TRANSACTIONS : "classifie"
+    TRANSACTIONS ||--o{ FRAUDREPORTS : "génère"
 ```
+
+
 ## 5.2.3 Modèle physique de données (MPD)
 
 ```sql
@@ -425,73 +532,90 @@ Accéder ensuite à l'URL locale affichée dans le terminal.
 
 ## 10. Structure du projet
 
-```text
-e_wallet/
-├── Controllers/
-│   ├── AccountController.cs
-│   ├── AdminController.cs
-│   ├── BudgetsController.cs
-│   ├── CategoriesController.cs
-│   ├── DashboardController.cs
-│   ├── HomeController.cs
-│   ├── TransactionsController.cs
-│   └── WalletsController.cs
-├── Data/
-│   ├── Database/
-│   │   └── DbConnectionFactory.cs
-│   ├── Interfaces/
-│   │   └── IUserRepository.cs
-│   └── Repositories/
-│       ├── DatabaseRepository.cs
-│       └── UserRepository.cs
-├── Database/
-│   └── Scripts/
-│       ├── 001_CreateDatabase.sql
-│       ├── 002_CreateTables.sql
-│       ├── 004_AddConstraintes.sql
-│       ├── 004_CreateIndexes.sql
-│       ├── 005_dataSeed.sql
-│       └── CheckScripts.sql
-├── Models/
-│   ├── Entities/
-│   │   └── User.cs
-│   └── ErrorViewModel.cs
-├── Properties/
-│   └── launchSettings.json
-├── Views/
-│   ├── Account/             # Connexion, inscription et profil
-│   ├── Admin/               # Pages d'administration et de fraude
-│   ├── Budgets/
-│   ├── Categories/
-│   ├── Dashboard/
-│   ├── Home/
-│   ├── Shared/              # Layouts, navigation et composants Razor
-│   ├── Transactions/
-│   ├── Wallets/
-│   ├── _ViewImports.cshtml
-│   └── _ViewStart.cshtml
-├── wwwroot/
-│   ├── css/
-│   │   ├── site.css         # CSS Tailwind compilé, servi par l'application
-│   │   └── tailwind.css     # Source Tailwind et composants personnalisés
-│   ├── js/
-│   │   └── site.js          # Thème et navigation responsive
-│   ├── lib/                 # Bibliothèques front-end tierces
-│   └── favicon.ico
-├── appsettings.json
-├── appsettings.Development.json
-├── build_frontend.py        # Génération auxiliaire de pages front-end
-├── e_wallet.csproj
-├── generate_frontend.py     # Génération auxiliaire de pages et config Tailwind
-├── fix_missing_frontend.py  # Génération auxiliaire de pages front-end manquantes
-├── package.json             # Commandes et dépendances Tailwind CSS
-├── package-lock.json
-├── postcss.config.js
-├── Program.cs               # Démarrage, configuration DI et routes MVC
-├── tailwind.config.js
-├── readme.md
-└── .gitignore
+
+```mermaid
+mindmap
+  root((e_wallet))
+    Controllers
+      AccountController
+      AdminController
+      BudgetsController
+      CategoriesController
+      DashboardController
+      HomeController
+      TransactionsController
+      WalletsController
+    Data
+      Database
+        DbConnectionFactory
+      Interfaces
+        IUserRepository
+        IAccountRepository
+        ITransactionRepository
+        IFraudReportRepository
+      Repositories
+        DatabaseRepository
+        UserRepository
+        AccountRepository
+        TransactionRepository
+        FraudReportRepository
+    Database/Scripts
+      001_CreateDatabase.sql
+      002_CreateTables.sql
+      004_AddConstraintes.sql
+      004_CreateIndexes.sql
+      005_dataSeed.sql
+      006_MigrateFraudReports.sql
+      007_AccountsSoftDelete.sql
+      008_AccountsIdentityFK.sql
+      CheckScripts.sql
+    FraudAgent
+      feature_engineering.py
+      train_model.py
+      model.pkl
+      explain_shap.py
+      agent.py
+      db.py
+      requirements.txt
+    Models
+      Entities
+        ApplicationUser
+        Account
+        Transaction
+        Categorie
+        FraudReport
+      ErrorViewModel
+    Views
+      Account
+      Admin
+      Budgets
+      Categories
+      Dashboard
+      Home
+      Shared
+      Transactions
+      Wallets
+    wwwroot
+      css
+        site.css
+        tailwind.css
+      js
+        site.js
+      lib
+      favicon.ico
+    docs
+      DIAGRAMMES.md
+    Fichiers racine
+      Program.cs
+      appsettings.json
+      e_wallet.csproj
+      package.json
+      tailwind.config.js
+      postcss.config.js
+      README.md
+      .gitignore
 ```
+
 
 ### Dossiers et fichiers importants
 
