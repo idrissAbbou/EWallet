@@ -9,10 +9,14 @@ namespace EWallet.Controllers;
 public class AdminController : Controller
 {
     private readonly AccountRepository _accountRepository;
+    private readonly TransactionRepository _transactionRepository;
 
-    public AdminController(AccountRepository accountRepository)
+    public AdminController(
+        AccountRepository accountRepository,
+        TransactionRepository transactionRepository)
     {
         _accountRepository = accountRepository;
+        _transactionRepository = transactionRepository;
     }
 
     public IActionResult Index()
@@ -48,6 +52,29 @@ public class AdminController : Controller
         ViewBag.Sort = sort;
 
         return View(accounts);
+    }
+
+    public async Task<IActionResult> Transactions(int page = 1)
+    {
+        const int pageSize = 20;
+
+        page = Math.Max(1, page);
+        int totalTransactions =
+            await _transactionRepository.GetTotalTransactionCountAsync();
+        int totalPages = (int)Math.Ceiling(
+            totalTransactions / (double)pageSize);
+
+        if (totalPages > 0 && page > totalPages)
+            page = totalPages;
+
+        var transactions = await _transactionRepository.GetAllForAdminAsync(
+            page, pageSize);
+
+        ViewBag.CurrentPage = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalTransactions = totalTransactions;
+
+        return View(transactions);
     }
 
     public async Task<IActionResult> Details(int id)

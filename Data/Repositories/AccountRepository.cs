@@ -1,4 +1,5 @@
 
+using System.Data;
 using EWallet.Models;
 using Microsoft.Data.SqlClient;
 using EWallet.ViewModels;
@@ -14,15 +15,18 @@ public class AccountRepository
         _connectionFactory = connectionFactory;
     }
 
-    public async Task<int> CreateAsync(int userId)
+    public async Task<int> CreateAsync(int userId, decimal initialBalance = 0m)
     {
+        if (initialBalance < 0)
+            throw new ArgumentOutOfRangeException(nameof(initialBalance));
+
         string accountNumber =
             "EW" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant();
 
         const string query = @"
-            INSERT INTO Accounts (id_user, numero_compte)
+            INSERT INTO Accounts (id_user, numero_compte, solde)
             OUTPUT INSERTED.id_account
-            VALUES (@UserId, @AccountNumber);
+            VALUES (@UserId, @AccountNumber, @InitialBalance);
         ";
 
         await using var connection = _connectionFactory.CreateConnection();
@@ -31,6 +35,10 @@ public class AccountRepository
         await using var command = new SqlCommand(query, connection);
         command.Parameters.AddWithValue("@UserId", userId);
         command.Parameters.AddWithValue("@AccountNumber", accountNumber);
+        var balanceParameter = command.Parameters.Add("@InitialBalance", SqlDbType.Decimal);
+        balanceParameter.Precision = 18;
+        balanceParameter.Scale = 2;
+        balanceParameter.Value = initialBalance;
 
         object? result = await command.ExecuteScalarAsync();
 
@@ -76,6 +84,25 @@ public class AccountRepository
             DateCreation = reader.GetDateTime(6),
             Statut = reader.GetString(7)
         };
+    }
+
+    public async Task<bool> ExistsForUserAsync(int userId)
+    {
+        const string query = @"
+            SELECT CASE WHEN EXISTS (
+                SELECT 1
+                FROM dbo.Accounts
+                WHERE id_user = @UserId
+            ) THEN 1 ELSE 0 END;
+        ";
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@UserId", userId);
+
+        return (int)(await command.ExecuteScalarAsync() ?? 0) == 1;
     }
 
     public async Task<List<AccountListItemViewModel>> GetAllAsync(

@@ -54,6 +54,93 @@ public class TransactionRepository
         return list;
     }
 
+    public async Task<List<AdminTransactionListItemViewModel>> GetAllForAdminAsync(
+        int page = 1,
+        int pageSize = 20)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Max(1, pageSize);
+
+        const string query = @"
+            SELECT
+                t.id_transaction,
+                t.reference_transaction,
+                CONCAT(COALESCE(sender_user.Prenom, ''), ' ',
+                       COALESCE(sender_user.Nom, '')),
+                sender.numero_compte,
+                CONCAT(COALESCE(receiver_user.Prenom, ''), ' ',
+                       COALESCE(receiver_user.Nom, '')),
+                receiver.numero_compte,
+                t.montant,
+                sender.devise,
+                c.nom_categorie,
+                t.type_transaction,
+                t.statut,
+                t.date_transaction,
+                t.date_validation,
+                t.description
+            FROM dbo.Transactions t
+            INNER JOIN dbo.Accounts sender
+                ON sender.id_account = t.id_compte_emetteur
+            LEFT JOIN dbo.AspNetUsers sender_user
+                ON sender_user.Id = sender.id_user
+            INNER JOIN dbo.Accounts receiver
+                ON receiver.id_account = t.id_compte_destinataire
+            LEFT JOIN dbo.AspNetUsers receiver_user
+                ON receiver_user.Id = receiver.id_user
+            INNER JOIN dbo.Categories c
+                ON c.id_categorie = t.id_categorie
+            ORDER BY t.date_transaction DESC, t.id_transaction DESC
+            OFFSET @Offset ROWS
+            FETCH NEXT @PageSize ROWS ONLY";
+
+        var transactions = new List<AdminTransactionListItemViewModel>();
+        int offset = (page - 1) * pageSize;
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@Offset", offset);
+        command.Parameters.AddWithValue("@PageSize", pageSize);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            transactions.Add(new AdminTransactionListItemViewModel
+            {
+                IdTransaction = reader.GetInt32(0),
+                Reference = reader.GetString(1),
+                SenderName = reader.GetString(2).Trim(),
+                SenderAccountNumber = reader.GetString(3),
+                RecipientName = reader.GetString(4).Trim(),
+                RecipientAccountNumber = reader.GetString(5),
+                Amount = reader.GetDecimal(6),
+                Currency = reader.GetString(7),
+                Category = reader.GetString(8),
+                Type = reader.GetString(9),
+                Status = reader.GetString(10),
+                Date = reader.GetDateTime(11),
+                ValidatedAt = reader.IsDBNull(12) ? null : reader.GetDateTime(12),
+                Description = reader.IsDBNull(13) ? null : reader.GetString(13)
+            });
+        }
+
+        return transactions;
+    }
+
+    public async Task<int> GetTotalTransactionCountAsync()
+    {
+        const string query = "SELECT COUNT(*) FROM dbo.Transactions";
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        return Convert.ToInt32(await command.ExecuteScalarAsync());
+    }
+
     // Ajouter base - Transfer
     public async Task AddAsync(Transaction t)
     {
