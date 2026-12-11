@@ -259,125 +259,131 @@ erDiagram
 ```
 ## 5.2.3 Modèle physique de données (MPD)
 
+## 5.2.3 Modèle physique de données (MPD)
+
 ```sql
 -- =============================================
--- MPD - WalletDB (SQL Server)
+-- MPD - EWallet (SQL Server)
+-- La table AspNetUsers est créée par ASP.NET Core Identity.
 -- =============================================
-CREATE DATABASE WalletDB;
+IF DB_ID(N'EWallet') IS NULL
+    CREATE DATABASE EWallet;
 GO
-USE WalletDB;
-GO
-
--- ---------------------------------------------
--- Table USERS
--- ---------------------------------------------
-CREATE TABLE Users (
-    id_user         INT IDENTITY(1,1) NOT NULL,
-    nom             NVARCHAR(100)  NOT NULL,
-    prenom          NVARCHAR(100)  NOT NULL,
-    email           NVARCHAR(150)  NOT NULL,
-    mot_de_passe    NVARCHAR(255)  NOT NULL,
-    telephone       NVARCHAR(20)   NULL,
-    role            NVARCHAR(10)   NOT NULL DEFAULT 'Client',
-    CONSTRAINT PK_Users PRIMARY KEY (id_user),
-    CONSTRAINT UQ_Users_Email UNIQUE (email),
-    CONSTRAINT CK_Users_Role CHECK (role IN ('Client', 'Admin'))
-);
+USE EWallet;
 GO
 
 -- ---------------------------------------------
 -- Table ACCOUNTS
+-- Un utilisateur possède au plus un compte.
 -- ---------------------------------------------
-CREATE TABLE Accounts (
-    id_account      INT IDENTITY(1,1) NOT NULL,
-    numero_compte   NVARCHAR(30)   NOT NULL,
-    type_account    NVARCHAR(50)   NOT NULL,
-    solde           DECIMAL(18,2)  NOT NULL DEFAULT 0,
-    date_creation   DATE           NOT NULL DEFAULT CAST(GETDATE() AS DATE),
-    statut          NVARCHAR(20)   NOT NULL DEFAULT 'Actif',
-    devise          CHAR(3)        NOT NULL DEFAULT 'MAD',
-    id_user         INT            NOT NULL,
-    CONSTRAINT PK_Accounts PRIMARY KEY (id_account),
-    CONSTRAINT UQ_Accounts_Numero UNIQUE (numero_compte),
-    CONSTRAINT FK_Accounts_Users FOREIGN KEY (id_user)
-        REFERENCES Users(id_user)
-        ON DELETE CASCADE
- CHECK (statut IN ('Actif', 'Inactif', 'Bloque'))
+CREATE TABLE dbo.Accounts
+(
+    id_account    INT IDENTITY(1,1) NOT NULL,
+    id_user       INT           NOT NULL,
+    numero_compte NVARCHAR(30)  NOT NULL,
+    type_account  NVARCHAR(30)  NOT NULL CONSTRAINT DF_Accounts_Type     DEFAULT N'Wallet',
+    solde         DECIMAL(18,2) NOT NULL CONSTRAINT DF_Accounts_Balance  DEFAULT 0,
+    devise        CHAR(3)       NOT NULL CONSTRAINT DF_Accounts_Currency DEFAULT 'MAD',
+    date_creation DATETIME2     NOT NULL CONSTRAINT DF_Accounts_Date     DEFAULT SYSUTCDATETIME(),
+    statut        NVARCHAR(20)  NOT NULL CONSTRAINT DF_Accounts_Status   DEFAULT N'Active',
+    is_deleted    BIT           NOT NULL CONSTRAINT DF_Accounts_IsDeleted DEFAULT (0),
+
+    CONSTRAINT PK_Accounts         PRIMARY KEY (id_account),
+    CONSTRAINT UQ_Accounts_User    UNIQUE (id_user),
+    CONSTRAINT UQ_Accounts_Numero  UNIQUE (numero_compte),
+    CONSTRAINT FK_Accounts_AspNetUsers FOREIGN KEY (id_user)
+        REFERENCES dbo.AspNetUsers (Id),
+    CONSTRAINT CK_Accounts_Balance CHECK (solde >= 0),
+    CONSTRAINT CK_Accounts_Status  CHECK (statut IN (N'Active', N'Blocked', N'Closed'))
 );
 GO
 
 -- ---------------------------------------------
 -- Table CATEGORIES
 -- ---------------------------------------------
-CREATE TABLE Categories (
-    id_categorie    INT IDENTITY(1,1) NOT NULL,
-    nom_categorie   NVARCHAR(100)  NOT NULL,
-    type_categorie  NVARCHAR(50)   NOT NULL,
-    description     NVARCHAR(255)  NULL,
-    CONSTRAINT PK_Categories PRIMARY KEY (id_categorie)
-    CHECK (type_categorie IN ('Depense', 'Revenu'))
+CREATE TABLE dbo.Categories
+(
+    id_categorie   INT IDENTITY(1,1) NOT NULL,
+    nom_categorie  NVARCHAR(80)  NOT NULL,
+    type_categorie NVARCHAR(30)  NOT NULL,
+    description    NVARCHAR(250) NULL,
+
+    CONSTRAINT PK_Categories     PRIMARY KEY (id_categorie),
+    CONSTRAINT UQ_Categories_Nom UNIQUE (nom_categorie)
 );
 GO
 
 -- ---------------------------------------------
 -- Table TRANSACTIONS
 -- ---------------------------------------------
-CREATE TABLE Transactions (
-    id_transaction          INT IDENTITY(1,1) NOT NULL,
-    montant                 DECIMAL(18,2)  NOT NULL,
-    date_transaction        DATETIME       NOT NULL DEFAULT GETDATE(),
-    type_transaction        NVARCHAR(50)   NOT NULL,
-    description             NVARCHAR(255)  NULL,
-    statut                  NVARCHAR(10)   NOT NULL,
-    id_account_emetteur     INT            NOT NULL,
-    id_account_destinataire INT            NOT NULL,
-    id_categorie            INT            NOT NULL,
-    CONSTRAINT PK_Transactions PRIMARY KEY (id_transaction),
-    CONSTRAINT CK_Transactions_Montant CHECK (montant > 0),
-    CONSTRAINT CK_Transactions_Statut CHECK (statut IN ('Depense', 'Revenu')),
-    CONSTRAINT CK_Transactions_Comptes CHECK (id_account_emetteur <> id_account_destinataire),
-    -- NO ACTION pour eviter les "multiple cascade paths" sur Accounts
-    CONSTRAINT FK_Transactions_Emetteur FOREIGN KEY (id_account_emetteur)
-        REFERENCES Accounts(id_account),
-    CONSTRAINT FK_Transactions_Destinataire FOREIGN KEY (id_account_destinataire)
-        REFERENCES Accounts(id_account),
-    CONSTRAINT FK_Transactions_Categories FOREIGN KEY (id_categorie)
-        REFERENCES Categories(id_categorie)
+CREATE TABLE dbo.Transactions
+(
+    id_transaction         INT IDENTITY(1,1) NOT NULL,
+    reference_transaction  NVARCHAR(50)  NOT NULL,
+    id_compte_emetteur     INT           NOT NULL,
+    id_compte_destinataire INT           NOT NULL,
+    id_categorie           INT           NOT NULL,
+    montant                DECIMAL(18,2) NOT NULL,
+    oldbalance_org         DECIMAL(18,2) NULL,
+    newbalance_orig        DECIMAL(18,2) NULL,
+    oldbalance_dest        DECIMAL(18,2) NULL,
+    newbalance_dest        DECIMAL(18,2) NULL,
+    date_transaction       DATETIME2     NOT NULL CONSTRAINT DF_Transactions_Date   DEFAULT SYSUTCDATETIME(),
+    date_validation        DATETIME2     NULL,
+    type_transaction       NVARCHAR(30)  NOT NULL CONSTRAINT DF_Transactions_Type   DEFAULT N'Transfer',
+    description            NVARCHAR(250) NULL,
+    statut                 NVARCHAR(20)  NOT NULL CONSTRAINT DF_Transactions_Status DEFAULT N'Pending',
 
+    CONSTRAINT PK_Transactions     PRIMARY KEY (id_transaction),
+    CONSTRAINT UQ_Transactions_Ref UNIQUE (reference_transaction),
+    -- NO ACTION pour éviter les "multiple cascade paths" sur Accounts
+    CONSTRAINT FK_Transactions_Sender     FOREIGN KEY (id_compte_emetteur)
+        REFERENCES dbo.Accounts(id_account),
+    CONSTRAINT FK_Transactions_Receiver   FOREIGN KEY (id_compte_destinataire)
+        REFERENCES dbo.Accounts(id_account),
+    CONSTRAINT FK_Transactions_Categories FOREIGN KEY (id_categorie)
+        REFERENCES dbo.Categories(id_categorie),
+    CONSTRAINT CK_Transactions_Amount            CHECK (montant > 0),
+    CONSTRAINT CK_Transactions_DifferentAccounts CHECK (id_compte_emetteur <> id_compte_destinataire),
+    CONSTRAINT CK_Transactions_Status            CHECK (statut IN (N'Pending', N'Completed', N'Failed', N'Cancelled'))
 );
 GO
 
 -- ---------------------------------------------
--- Table FRAUDDETECTION
+-- Table FRAUDREPORTS (rapports du modèle XGBoost)
+-- Une transaction peut avoir 0 ou plusieurs rapports.
 -- ---------------------------------------------
-CREATE TABLE FraudDetection (
-    id_fraude       INT IDENTITY(1,1) NOT NULL,
-    score_risque    DECIMAL(5,2)   NOT NULL,
-    raison          NVARCHAR(255)  NULL,
-    date_detection  DATETIME       NOT NULL DEFAULT GETDATE(),
-    decision_ia     boolean   NOT NULL,
-    id_transaction  INT            NOT NULL,
-    CONSTRAINT PK_FraudDetection PRIMARY KEY (id_fraude),
-    CONSTRAINT UQ_FraudDetection_Transaction UNIQUE (id_transaction),
-    CONSTRAINT CK_FraudDetection_Score CHECK (score_risque BETWEEN 0 AND 100),
-    CONSTRAINT FK_FraudDetection_Transactions FOREIGN KEY (id_transaction)
-        REFERENCES Transactions(id_transaction)
-        ON DELETE CASCADE
+CREATE TABLE dbo.FraudReports
+(
+    Id                  BIGINT IDENTITY(1,1) NOT NULL,
+    TransactionId       INT            NOT NULL,
+    ModelName           NVARCHAR(50)   NOT NULL CONSTRAINT DF_FraudReports_Model     DEFAULT N'XGBoost',
+    Prediction          TINYINT        NOT NULL,
+    FraudScore          DECIMAL(18,10) NOT NULL,
+    RawModelOutput      DECIMAL(18,8)  NULL,
+    Baseline            DECIMAL(18,8)  NULL,
+    ExplanationMethod   NVARCHAR(50)   NULL,
+    ShapExplanationJson NVARCHAR(MAX)  NULL,
+    AIReport            NVARCHAR(MAX)  NULL,
+    CreatedAt           DATETIME2(3)   NOT NULL CONSTRAINT DF_FraudReports_CreatedAt DEFAULT SYSUTCDATETIME(),
+
+    CONSTRAINT PK_FraudReports PRIMARY KEY (Id),
+    CONSTRAINT FK_FraudReports_Transaction FOREIGN KEY (TransactionId)
+        REFERENCES dbo.Transactions(id_transaction),
+    CONSTRAINT CK_FraudReports_FraudScore CHECK (FraudScore BETWEEN 0 AND 1),
+    CONSTRAINT CK_FraudReports_Prediction CHECK (Prediction IN (0, 1)),
+    CONSTRAINT CK_FraudReports_ShapJson   CHECK (ShapExplanationJson IS NULL OR ISJSON(ShapExplanationJson) = 1)
 );
 GO
 
 -- ---------------------------------------------
 -- Index pour les performances
 -- ---------------------------------------------
-CREATE INDEX IX_Accounts_User ON Accounts(id_user);
-CREATE INDEX IX_Transactions_Emetteur ON Transactions(id_account_emetteur);
-CREATE INDEX IX_Transactions_Destinataire ON Transactions(id_account_destinataire);
-CREATE INDEX IX_Transactions_Categorie ON Transactions(id_categorie);
-CREATE INDEX IX_Transactions_Date ON Transactions(date_transaction);
+CREATE INDEX IX_Transactions_Sender_Date   ON dbo.Transactions(id_compte_emetteur, date_transaction);
+CREATE INDEX IX_Transactions_Receiver_Date ON dbo.Transactions(id_compte_destinataire, date_transaction);
+CREATE INDEX IX_FraudReports_TransactionId ON dbo.FraudReports(TransactionId, CreatedAt DESC);
 GO
 ```
-
-
 ## 6. Prérequis
 
 - .NET SDK
