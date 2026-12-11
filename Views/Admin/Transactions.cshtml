@@ -31,7 +31,6 @@
         <thead class="bg-slate-100 text-slate-700
                       dark:bg-slate-800 dark:text-slate-200">
             <tr>
-                <th scope="col" class="p-4">Reference</th>
                 <th scope="col" class="p-4">Sender</th>
                 <th scope="col" class="p-4">Recipient</th>
                 <th scope="col" class="p-4">Amount</th>
@@ -39,7 +38,7 @@
                 <th scope="col" class="p-4">Status</th>
                 <th scope="col" class="p-4">Risk</th>
                 <th scope="col" class="p-4">Date</th>
-                <th scope="col" class="p-4"> </th>
+                <th scope="col" class="p-4">Actions </th>
             </tr>
         </thead>
         <tbody>
@@ -67,9 +66,6 @@
                     <tr class="border-t border-slate-200 text-slate-800
                                hover:bg-slate-50 dark:border-slate-800
                                dark:text-slate-200 dark:hover:bg-slate-800/50">
-                        <td class="whitespace-nowrap p-4 font-medium">
-                            @transaction.Reference
-                        </td>
                         <td class="p-4">
                             <div class="font-medium">@transaction.SenderName</div>
                             <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">

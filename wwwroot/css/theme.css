@@ -99,3 +99,127 @@
     color: #64748b;
     background: transparent;
 }
+
+.markdown-content > * {
+    margin-block: 0.75rem;
+}
+
+.markdown-content > :first-child {
+    margin-top: 0;
+}
+
+.markdown-content > :last-child {
+    margin-bottom: 0;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4 {
+    color: #0f172a;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.markdown-content h1 {
+    font-size: 1.25rem;
+}
+
+.markdown-content h2 {
+    font-size: 1.125rem;
+}
+
+.markdown-content h3,
+.markdown-content h4 {
+    font-size: 1rem;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+    padding-left: 1.5rem;
+}
+
+.markdown-content ul {
+    list-style: disc;
+}
+
+.markdown-content ol {
+    list-style: decimal;
+}
+
+.markdown-content li + li {
+    margin-top: 0.25rem;
+}
+
+.markdown-content a {
+    color: #4f46e5;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.markdown-content blockquote {
+    border-left: 3px solid #cbd5e1;
+    padding-left: 1rem;
+    color: #475569;
+}
+
+.markdown-content pre {
+    overflow-x: auto;
+    border-radius: 0.5rem;
+    background: #f1f5f9;
+    padding: 0.75rem 1rem;
+}
+
+.markdown-content :not(pre) > code {
+    border-radius: 0.25rem;
+    background: #f1f5f9;
+    padding: 0.125rem 0.25rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+}
+
+.markdown-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.markdown-content th,
+.markdown-content td {
+    border: 1px solid #cbd5e1;
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+}
+
+.markdown-content th {
+    background: #f1f5f9;
+    font-weight: 600;
+}
+
+.dark .markdown-content h1,
+.dark .markdown-content h2,
+.dark .markdown-content h3,
+.dark .markdown-content h4 {
+    color: #f8fafc;
+}
+
+.dark .markdown-content a {
+    color: #a5b4fc;
+}
+
+.dark .markdown-content blockquote {
+    border-color: #475569;
+    color: #cbd5e1;
+}
+
+.dark .markdown-content pre,
+.dark .markdown-content :not(pre) > code,
+.dark .markdown-content th {
+    background: #1e293b;
+}
+
+.dark .markdown-content th,
+.dark .markdown-content td {
+    border-color: #475569;
+}
