@@ -33,9 +33,18 @@ public class AdminController : Controller
         _logger = logger;
     }
 
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return Content($"Welcome Admin: {User.Identity?.Name}");
+        var categories = await _categoryRepository.GetAllAsync();
+
+        var model = new AdminDashboardViewModel
+        {
+            TotalAccounts = await _accountRepository.GetTotalCountAsync(),
+            TotalTransactions = await _transactionRepository.GetTotalTransactionCountAsync(),
+            TotalCategories = categories.Count
+        };
+
+        return View(model);
     }
 
     public async Task<IActionResult> Accounts(
