@@ -7,72 +7,196 @@
     Layout = "_WalletLayout";
 }
 
-<div class="flex items-center justify-center lg:min-h-[calc(100vh-4rem)]">
+<div class="flex items-center justify-center py-8 lg:min-h-[calc(100vh-4rem)]">
 
-    <div class="w-full max-w-lg">
+    <div class="w-full max-w-xl">
 
-        <h1 class="mb-6 text-center text-2xl font-extrabold text-slate-900 dark:text-white">
-            New Transfer
-        </h1>
+        <div class="mb-8 text-center">
+            <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">
+                New Transfer
+            </h1>
+            <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                Send money securely to another EWallet account.
+            </p>
+        </div>
+
+        <div class="mb-6 flex items-center gap-3">
+            <div class="flex flex-1 items-center gap-2">
+                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white">
+                    1
+                </span>
+                <span class="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+                    Transfer Details
+                </span>
+            </div>
+
+            <div class="h-px flex-1 bg-slate-200 dark:bg-slate-700"></div>
+
+            <div class="flex flex-1 items-center justify-end gap-2">
+                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                    2
+                </span>
+                <span class="text-sm font-medium text-slate-500 dark:text-slate-400">
+                    Confirmation
+                </span>
+            </div>
+        </div>
 
         <form asp-action="Create" method="post"
-              class="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm
-                     dark:border-white/10 dark:bg-[#131b35] dark:shadow-none">
+              class="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm
+                     dark:border-white/10 dark:bg-[#131b35] dark:shadow-none sm:p-8">
+
+            @if (TempData["TransferError"] is string error)
+            {
+                <div role="alert"
+                     class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700
+                            dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400">
+                    @error
+                </div>
+            }
 
             <div asp-validation-summary="ModelOnly"
                  class="text-sm text-red-600 dark:text-red-400"></div>
 
             <div>
+                <h2 class="mb-4 text-base font-bold text-slate-900 dark:text-white">
+                    Recipient
+                </h2>
+
                 <label asp-for="NumeroCompteDestinataire"
                        class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300"></label>
-                <input asp-for="NumeroCompteDestinataire"
-                       class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5
-                              text-slate-900 outline-none focus:border-indigo-500
-                              dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                       placeholder="EW..." />
+
+                <div class="flex gap-2">
+                    <input asp-for="NumeroCompteDestinataire"
+                           autocomplete="off"
+                           class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-4 py-3
+                                  text-slate-900 outline-none focus:border-indigo-500
+                                  dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                           placeholder="EW..." />
+
+                    <button id="verify-recipient"
+                            type="button"
+                            data-url="@Url.Action("VerifyRecipient", "Transaction")"
+                            class="rounded-lg border border-indigo-200 bg-indigo-50 px-5 text-sm font-semibold
+                                   text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50
+                                   dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-400">
+                        Verify
+                    </button>
+                </div>
+
                 <span asp-validation-for="NumeroCompteDestinataire"
                       class="mt-1 block text-sm text-red-600 dark:text-red-400"></span>
+
+                <div id="recipient-error"
+                     role="alert"
+                     class="mt-2 hidden text-sm text-red-600 dark:text-red-400">
+                </div>
+
+                <div id="recipient-result"
+                     role="status"
+                     class="mt-4 hidden rounded-xl border border-emerald-200 bg-emerald-50 p-4
+                            dark:border-emerald-500/20 dark:bg-emerald-500/10">
+
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full
+                                    bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                 stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="m5 12 4 4L19 6" />
+                            </svg>
+                        </div>
+
+                        <div>
+                            <p class="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                                Recipient verified
+                            </p>
+                            <p id="recipient-name"
+                               class="mt-1 font-bold text-slate-900 dark:text-white"></p>
+                        </div>
+                    </div>
+
+                </div>
             </div>
 
-            <div>
-                <label asp-for="Montant"
-                       class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300"></label>
-                <input asp-for="Montant" type="number" step="0.01" min="0.01"
-                       class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5
-                              text-slate-900 outline-none focus:border-indigo-500
-                              dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-                <span asp-validation-for="Montant"
-                      class="mt-1 block text-sm text-red-600 dark:text-red-400"></span>
+            <div class="space-y-4 border-t border-slate-200 pt-6 dark:border-white/10">
+
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">
+                    Transfer Details
+                </h2>
+
+                <div>
+                    <label asp-for="Montant"
+                           class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300"></label>
+
+                    <input asp-for="Montant"
+                           type="number" step="0.01" min="0.01"
+                           class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3
+                                  text-slate-900 outline-none focus:border-indigo-500
+                                  dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+
+                    <span asp-validation-for="Montant"
+                          class="mt-1 block text-sm text-red-600 dark:text-red-400"></span>
+                </div>
+
+                <div>
+                    <label asp-for="IdCategorie"
+                           class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300"></label>
+
+                    <select asp-for="IdCategorie"
+                            asp-items="@(new SelectList(Model.Categories, "IdCategorie", "NomCategorie"))"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3
+                                   text-slate-900 outline-none focus:border-indigo-500
+                                   dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                        <option value="">-- Select a category --</option>
+                    </select>
+
+                    <span asp-validation-for="IdCategorie"
+                          class="mt-1 block text-sm text-red-600 dark:text-red-400"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Description"
+                           class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                        Description
+                        <span class="font-normal text-slate-400">(Optional)</span>
+                    </label>
+
+                    <input asp-for="Description"
+                           maxlength="250"
+                           placeholder="Add a note to your transfer"
+                           class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3
+                                  text-slate-900 outline-none focus:border-indigo-500
+                                  dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+
+                    <span asp-validation-for="Description"
+                          class="mt-1 block text-sm text-red-600 dark:text-red-400"></span>
+                </div>
+
             </div>
 
-            <div>
-                <label asp-for="IdCategorie"
-                       class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300"></label>
-                <select asp-for="IdCategorie"
-                        asp-items="@(new SelectList(Model.Categories, "IdCategorie", "NomCategorie"))"
-                        class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5
-                               text-slate-900 outline-none focus:border-indigo-500
-                               dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-                    <option value="">-- Select a category --</option>
-                </select>
-                <span asp-validation-for="IdCategorie"
-                      class="mt-1 block text-sm text-red-600 dark:text-red-400"></span>
-            </div>
+            <button id="review-transfer"
+                    type="submit"
+                    disabled
+                    class="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3
+                           font-bold text-white shadow-sm transition hover:bg-indigo-700
+                           disabled:cursor-not-allowed disabled:opacity-50">
+                Review Transfer
 
-            <div>
-                <label asp-for="Description"
-                       class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300"></label>
-                <input asp-for="Description"
-                       class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5
-                              text-slate-900 outline-none focus:border-indigo-500
-                              dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </div>
-
-            <button type="submit"
-                    class="w-full rounded-lg bg-indigo-600 px-4 py-3 font-bold text-white
-                           shadow-sm transition hover:bg-indigo-700">
-                Send Transfer
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M5 12h14m-7-7 7 7-7 7" />
+                </svg>
             </button>
+
+            <p class="text-center text-xs text-slate-500 dark:text-slate-400">
+                No money will be transferred until you confirm.
+            </p>
+
         </form>
 
     </div>
