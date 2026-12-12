@@ -51,7 +51,7 @@ public class TransactionController : Controller
         var account = await _accountRepository.GetByUserIdAsync(userId);
 
         if (account == null || account.Statut != "Active")
-            return BadRequest(new { message = "Your account is not active." });
+            return BadRequest(new { message = "This account is not active." });
 
         if (string.IsNullOrWhiteSpace(accountNumber))
             return BadRequest(new { message = "Enter a recipient account number." });
@@ -82,7 +82,7 @@ public class TransactionController : Controller
 
         if (account == null || account.Statut != "Active")
         {
-            ModelState.AddModelError("", "Your account is not active.");
+            ModelState.AddModelError("", "This account is not active.");
             return View(model);
         }
 
