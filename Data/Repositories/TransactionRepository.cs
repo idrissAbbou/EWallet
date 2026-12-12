@@ -503,6 +503,53 @@ public class TransactionRepository
         return summaries;
     }
 
+    // Expenses by category for the client dashboard
+    public async Task<List<CategoryExpenseViewModel>>
+        GetCategoryExpensesAsync(int accountId)
+    {
+        const string query = @"
+            SELECT
+                c.nom_categorie,
+                SUM(t.montant) AS Amount
+            FROM dbo.Transactions t
+            INNER JOIN dbo.Categories c
+                ON c.id_categorie = t.id_categorie
+            WHERE t.id_compte_emetteur = @AccountId
+              AND t.statut = 'Completed'
+              AND t.date_transaction >= @StartDate
+              AND t.date_transaction < @EndDate
+            GROUP BY c.id_categorie, c.nom_categorie
+            ORDER BY Amount DESC, c.nom_categorie";
+
+        var expenses = new List<CategoryExpenseViewModel>();
+
+        var today = DateTime.UtcNow;
+        var currentMonth = new DateTime(today.Year, today.Month, 1);
+        var startDate = currentMonth.AddMonths(-5);
+        var endDate = currentMonth.AddMonths(1);
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@AccountId", accountId);
+        command.Parameters.AddWithValue("@StartDate", startDate);
+        command.Parameters.AddWithValue("@EndDate", endDate);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            expenses.Add(new CategoryExpenseViewModel
+            {
+                CategoryName = reader.GetString(0),
+                Amount = reader.GetDecimal(1)
+            });
+        }
+
+        return expenses;
+    }
+
     // VIREMENT : retourne null si OK, sinon le message d'erreur
     public async Task<string?> CreateTransferAsync(
         int senderId, string receiverNumber, int categoryId,

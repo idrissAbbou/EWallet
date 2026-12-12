@@ -48,6 +48,9 @@ public class WalletController : Controller
         var monthlySummary =
             await _transactionRepository.GetMonthlySummaryAsync(account.IdAccount);
 
+        var categoryExpenses =
+            await _transactionRepository.GetCategoryExpensesAsync(account.IdAccount);
+
         // Build the wallet dashboard ViewModel
         var model = new WalletViewModel
         {
@@ -58,7 +61,8 @@ public class WalletController : Controller
             Statut = account.Statut,
             DateCreation = account.DateCreation,
             RecentTransactions = recentTransactions,
-            MonthlySummary = monthlySummary
+            MonthlySummary = monthlySummary,
+            CategoryExpenses = categoryExpenses
         };
 
         return View(model);

@@ -1,23 +1,26 @@
+
 namespace EWallet.ViewModels;
 
 public class WalletViewModel
 {
-  public bool HasAccount { get; set; }
+    public bool HasAccount { get; set; }
 
-  public string? NumeroCompte { get; set; }
+    public string? NumeroCompte { get; set; }
 
-  public decimal Solde { get; set; }
+    public decimal Solde { get; set; }
 
-  public string Devise { get; set; } = "MAD";
+    public string Devise { get; set; } = "MAD";
 
-  public string? Statut { get; set; }
+    public string? Statut { get; set; }
 
-  public DateTime DateCreation { get; set; }
+    public DateTime DateCreation { get; set; }
 
- // Transaction dashboard data
+    // Transaction dashboard data
     public List<WalletTransactionViewModel> RecentTransactions { get; set; } = new();
 
     public List<MonthlyTransactionSummaryViewModel> MonthlySummary { get; set; } = new();
+
+    public List<CategoryExpenseViewModel> CategoryExpenses { get; set; } = new();
 }
 
 public class WalletTransactionViewModel
@@ -44,4 +47,11 @@ public class MonthlyTransactionSummaryViewModel
     public decimal Income { get; set; }
 
     public decimal Expenses { get; set; }
+}
+
+public class CategoryExpenseViewModel
+{
+    public string CategoryName { get; set; } = "";
+
+    public decimal Amount { get; set; }
 }
