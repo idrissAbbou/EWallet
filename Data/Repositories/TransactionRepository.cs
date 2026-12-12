@@ -195,6 +195,40 @@ public class TransactionRepository
         return summaries;
     }
 
+    // Transaction counts by category for the admin dashboard
+    public async Task<List<CategoryTransactionCountViewModel>>
+        GetCategoryTransactionCountsAsync()
+    {
+        const string query = @"
+            SELECT
+                c.nom_categorie,
+                COUNT(t.id_transaction) AS [Count]
+            FROM dbo.Categories c
+            LEFT JOIN dbo.Transactions t
+                ON t.id_categorie = c.id_categorie
+            GROUP BY c.id_categorie, c.nom_categorie
+            ORDER BY [Count] DESC, c.nom_categorie";
+
+        var categories = new List<CategoryTransactionCountViewModel>();
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            categories.Add(new CategoryTransactionCountViewModel
+            {
+                CategoryName = reader.GetString(0),
+                Count = reader.GetInt32(1)
+            });
+        }
+
+        return categories;
+    }
+
     public async Task<AdminTransactionDetailsViewModel?> GetDetailsForAdminAsync(
         int transactionId)
     {
