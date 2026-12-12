@@ -86,6 +86,32 @@ public class AccountRepository
         };
     }
 
+    // Verify a transfer recipient
+    public async Task<string?> GetRecipientNameAsync(
+        string accountNumber, int senderId)
+    {
+        const string query = @"
+            SELECT CONCAT(u.Prenom, ' ', u.Nom)
+            FROM dbo.Accounts a
+            INNER JOIN dbo.AspNetUsers u ON a.id_user = u.Id
+            WHERE a.numero_compte = @AccountNumber
+              AND a.id_account <> @SenderId
+              AND a.statut = 'Active'
+              AND a.is_deleted = 0";
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@AccountNumber", accountNumber.Trim());
+        command.Parameters.AddWithValue("@SenderId", senderId);
+
+        var result = await command.ExecuteScalarAsync();
+        var name = (result as string)?.Trim();
+
+        return string.IsNullOrWhiteSpace(name) ? null : name;
+    }
+
     public async Task<bool> ExistsForUserAsync(int userId)
     {
         const string query = @"

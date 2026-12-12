@@ -1,0 +1,391 @@
+
+@model EWallet.ViewModels.AdminDashboardViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_AdminLayout";
+
+    var today = DateTime.UtcNow;
+
+    var months = Enumerable.Range(0, 6)
+        .Select(i => new DateTime(today.Year, today.Month, 1)
+            .AddMonths(i - 5))
+        .ToList();
+
+    var chartData = months.Select(date => new
+    {
+        Label = date.ToString("MMM yyyy", CultureInfo.InvariantCulture),
+        ShortLabel = date.ToString("MMM", CultureInfo.InvariantCulture),
+        Count = Model.MonthlyTransactions.FirstOrDefault(
+            x => x.Year == date.Year &&
+                 x.Month == date.Month)?.Count ?? 0
+    }).ToList();
+
+    int maxCount = chartData.Max(x => x.Count);
+
+    double chartMaximum = Math.Max(4, Math.Ceiling(maxCount / 4.0) * 4);
+
+    const double chartTop = 30;
+    const double chartBottom = 190;
+    const double chartHeight = chartBottom - chartTop;
+
+    string SvgNumber(double number) =>
+        number.ToString("0.##", CultureInfo.InvariantCulture);
+
+    double ChartX(int index) => 85 + index * 92;
+
+    double ChartY(int count) =>
+        chartBottom - count / chartMaximum * chartHeight;
+
+    var points = string.Join(" ", chartData.Select((item, index) =>
+        $"{SvgNumber(ChartX(index))},{SvgNumber(ChartY(item.Count))}"));
+
+    // Category chart
+    var categoryData = Model.CategoryTransactions;
+    int categoryTotal = categoryData.Sum(x => x.Count);
+
+    string[] categoryColors =
+    {
+        "#6366f1",
+        "#38bdf8",
+        "#a78bfa",
+        "#34d399",
+        "#f59e0b",
+        "#f472b6",
+        "#14b8a6",
+        "#fb7185"
+    };
+
+    double categoryOffset = 0;
+}
+
+<div class="space-y-6">
+
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
+            Dashboard
+        </h1>
+
+        <p class="mt-2 text-slate-500 dark:text-slate-400">
+            Overview of EWallet activity.
+        </p>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+
+        <!-- TOTAL ACCOUNTS -->
+        <section class="flex min-h-[110px] min-w-0 items-center justify-between gap-4
+                        rounded-2xl border border-slate-200 bg-white p-6
+                        shadow-sm dark:border-white/10 dark:bg-[#141e39]">
+
+            <p class="text-lg font-semibold text-slate-700 dark:text-slate-300">
+                Total Accounts
+            </p>
+
+            <p class="shrink-0 text-right text-4xl font-extrabold tabular-nums
+                      tracking-tight text-slate-900 dark:text-white">
+                @Model.TotalAccounts.ToString("N0")
+            </p>
+
+        </section>
+
+        <!-- TOTAL TRANSACTIONS -->
+        <section class="flex min-h-[110px] min-w-0 items-center justify-between gap-4
+                        rounded-2xl border border-slate-200 bg-white p-6
+                        shadow-sm dark:border-white/10 dark:bg-[#141e39]">
+
+            <p class="text-lg font-semibold text-slate-700 dark:text-slate-300">
+                Total Transactions
+            </p>
+
+            <p class="shrink-0 text-right text-4xl font-extrabold tabular-nums
+                      tracking-tight text-slate-900 dark:text-white">
+                @Model.TotalTransactions.ToString("N0")
+            </p>
+
+        </section>
+
+        <!-- TOTAL CATEGORIES -->
+        <section class="flex min-h-[110px] min-w-0 items-center justify-between gap-4
+                        rounded-2xl border border-slate-200 bg-white p-6
+                        shadow-sm dark:border-white/10 dark:bg-[#141e39]">
+
+            <p class="text-lg font-semibold text-slate-700 dark:text-slate-300">
+                Total Categories
+            </p>
+
+            <p class="shrink-0 text-right text-4xl font-extrabold tabular-nums
+                      tracking-tight text-slate-900 dark:text-white">
+                @Model.TotalCategories.ToString("N0")
+            </p>
+
+        </section>
+
+    </div>
+
+    <div class="grid gap-5 xl:grid-cols-5">
+
+        <!-- TRANSACTIONS GRAPH -->
+        <section class="min-w-0 rounded-2xl border border-slate-200
+                        bg-white p-6 shadow-sm xl:col-span-3
+                        dark:border-white/10 dark:bg-[#141e39]">
+
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+                Transactions Overview
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Number of transactions during the last six months.
+            </p>
+
+            <div class="mt-10 overflow-x-auto">
+
+                <svg viewBox="0 0 600 245"
+                     role="img"
+                     aria-label="Monthly transaction counts during the last six months"
+                     class="mx-auto block h-auto w-full max-w-[800px]">
+
+                    <!-- GRID AND Y AXIS -->
+                    @for (int i = 0; i <= 4; i++)
+                    {
+                        double y = chartTop + i * chartHeight / 4;
+                        double value = chartMaximum * (4 - i) / 4;
+
+                        <line x1="75" y1="@SvgNumber(y)"
+                              x2="565" y2="@SvgNumber(y)"
+                              stroke-dasharray="4 6"
+                              class="stroke-slate-200 dark:stroke-slate-700" />
+
+                        @Html.Raw(
+                            $"<text x=\"65\" y=\"{SvgNumber(y + 4)}\" " +
+                            "text-anchor=\"end\" font-size=\"11\" fill=\"#94a3b8\">" +
+                            value.ToString("0", CultureInfo.InvariantCulture) +
+                            "</text>")
+                    }
+
+                    <!-- TRANSACTION LINE -->
+                    <polyline points="@points"
+                              fill="none"
+                              stroke="#3b82f6"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              stroke-linejoin="round" />
+
+                    <!-- POINTS AND MONTHS -->
+                    @for (int i = 0; i < chartData.Count; i++)
+                    {
+                        var item = chartData[i];
+                        double x = ChartX(i);
+
+                        <circle cx="@SvgNumber(x)"
+                                cy="@SvgNumber(ChartY(item.Count))"
+                                r="5"
+                                fill="#3b82f6">
+
+                            <title>@item.Label: @item.Count transactions</title>
+
+                        </circle>
+
+                        @Html.Raw(
+                            $"<text x=\"{SvgNumber(x)}\" y=\"225\" " +
+                            "text-anchor=\"middle\" font-size=\"12\" fill=\"#94a3b8\">" +
+                            item.ShortLabel +
+                            "</text>")
+                    }
+
+                </svg>
+
+            </div>
+
+            @if (maxCount == 0)
+            {
+                <p class="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
+                    No transactions during the last six months.
+                </p>
+            }
+
+        </section>
+
+        <!-- CATEGORY DONUT CHART -->
+        <section class="min-w-0 rounded-2xl border border-slate-200
+                        bg-white p-6 shadow-sm xl:col-span-2
+                        dark:border-white/10 dark:bg-[#141e39]">
+
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+                Transactions by Category
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Transaction distribution across categories — all time.
+            </p>
+
+            <!-- DONUT -->
+            <div class="relative mx-auto mt-6 aspect-square w-full max-w-[220px]">
+
+                <svg viewBox="0 0 220 220"
+                     role="img"
+                     aria-label="Transaction distribution by category"
+                     class="h-full w-full">
+
+                    <!-- BACKGROUND RING -->
+                    <circle cx="110"
+                            cy="110"
+                            r="87"
+                            fill="none"
+                            stroke-width="22"
+                            class="stroke-slate-100 dark:stroke-slate-700" />
+
+                    @if (categoryTotal > 0)
+                    {
+                        @for (int i = 0; i < categoryData.Count; i++)
+                        {
+                            var item = categoryData[i];
+
+                            if (item.Count == 0)
+                            {
+                                continue;
+                            }
+
+                            double percentage =
+                                item.Count * 100.0 / categoryTotal;
+
+                            double gap = percentage >= 100
+                                ? 0
+                                : Math.Min(1.2, percentage * 0.15);
+
+                            double segment = percentage - gap;
+
+                            string color =
+                                categoryColors[i % categoryColors.Length];
+
+                            string dashArray =
+                                $"{SvgNumber(segment)} {SvgNumber(100 - segment)}";
+
+                            <circle cx="110"
+                                    cy="110"
+                                    r="87"
+                                    pathLength="100"
+                                    fill="none"
+                                    stroke="@color"
+                                    stroke-width="22"
+                                    stroke-dasharray="@dashArray"
+                                    stroke-dashoffset="@SvgNumber(-categoryOffset)"
+                                    transform="rotate(-90 110 110)"
+                                    class="cursor-pointer transition-opacity hover:opacity-80">
+
+                                <title>@item.CategoryName: @item.Count transactions (@percentage.ToString("0.0")%)</title>
+
+                            </circle>
+
+                            categoryOffset += percentage;
+                        }
+                    }
+
+                </svg>
+
+                <!-- DONUT CENTER -->
+                <div class="pointer-events-none absolute inset-0 flex
+                            flex-col items-center justify-center">
+
+                    <p class="text-3xl font-extrabold text-slate-900 dark:text-white">
+                        @categoryTotal.ToString("N0")
+                    </p>
+
+                    <p class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                        Transactions
+                    </p>
+
+                </div>
+
+            </div>
+
+            @if (categoryTotal == 0)
+            {
+                <p class="mt-3 text-center text-sm text-slate-500 dark:text-slate-400">
+                    No transactions yet.
+                </p>
+            }
+
+            <!-- CATEGORY LEGEND -->
+            @if (categoryData.Count > 0)
+            {
+                <div class="mt-6 border-t border-slate-100 pt-4 dark:border-white/10">
+
+                    <div class="mb-3 flex items-center justify-between
+                                text-xs font-medium text-slate-400">
+
+                        <span>Category</span>
+
+                        <div class="flex items-center gap-4">
+                            <span class="w-12 text-right">Count</span>
+                            <span class="w-14 text-right">Share</span>
+                        </div>
+
+                    </div>
+
+                    <div class="max-h-48 space-y-3 overflow-y-auto">
+
+                        @for (int i = 0; i < categoryData.Count; i++)
+                        {
+                            var item = categoryData[i];
+
+                            double percentage = categoryTotal > 0
+                                ? item.Count * 100.0 / categoryTotal
+                                : 0;
+
+                            string color =
+                                categoryColors[i % categoryColors.Length];
+
+                            <div class="flex items-center justify-between gap-3">
+
+                                <div class="flex min-w-0 items-center gap-3">
+
+                                    <svg width="12"
+                                         height="12"
+                                         viewBox="0 0 12 12"
+                                         class="shrink-0"
+                                         aria-hidden="true">
+
+                                        <rect width="12"
+                                              height="12"
+                                              rx="3"
+                                              fill="@color" />
+
+                                    </svg>
+
+                                    <span class="truncate text-sm font-medium
+                                                 text-slate-700 dark:text-slate-300"
+                                          title="@item.CategoryName">
+                                        @item.CategoryName
+                                    </span>
+
+                                </div>
+
+                                <div class="flex shrink-0 items-center gap-4">
+
+                                    <span class="w-12 text-right text-sm font-semibold
+                                                 text-slate-900 dark:text-white">
+                                        @item.Count.ToString("N0")
+                                    </span>
+
+                                    <span class="w-14 text-right text-sm
+                                                 text-slate-500 dark:text-slate-400">
+                                        @percentage.ToString("0.0")%
+                                    </span>
+
+                                </div>
+
+                            </div>
+                        }
+
+                    </div>
+
+                </div>
+            }
+
+        </section>
+
+    </div>
+
+</div>

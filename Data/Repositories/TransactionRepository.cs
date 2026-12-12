@@ -14,7 +14,6 @@ public class TransactionRepository
         _connectionFactory = connectionFactory;
     }
 
-
     // Liste base dyal wa7ed compte
     public async Task<List<Transaction>> GetAllByAccountIdAsync(int accountId)
     {
@@ -34,6 +33,7 @@ public class TransactionRepository
         await using var cmd = new SqlCommand(query, conn);
         cmd.Parameters.AddWithValue("@AccountId", accountId);
         await using var reader = await cmd.ExecuteReaderAsync();
+
         while (await reader.ReadAsync())
         {
             list.Add(new Transaction
@@ -51,6 +51,7 @@ public class TransactionRepository
                 Statut = reader.GetString(10)
             });
         }
+
         return list;
     }
 
@@ -149,6 +150,84 @@ public class TransactionRepository
 
         await using var command = new SqlCommand(query, connection);
         return Convert.ToInt32(await command.ExecuteScalarAsync());
+    }
+
+    // Monthly transaction counts for the admin dashboard
+    public async Task<List<MonthlyTransactionCountViewModel>>
+        GetMonthlyTransactionCountsAsync()
+    {
+        const string query = @"
+            SELECT
+                YEAR(date_transaction) AS [Year],
+                MONTH(date_transaction) AS [Month],
+                COUNT(*) AS [Count]
+            FROM dbo.Transactions
+            WHERE date_transaction >= @StartDate
+              AND date_transaction < @EndDate
+            GROUP BY YEAR(date_transaction), MONTH(date_transaction)
+            ORDER BY [Year], [Month]";
+
+        var summaries = new List<MonthlyTransactionCountViewModel>();
+
+        var today = DateTime.UtcNow;
+        var currentMonth = new DateTime(today.Year, today.Month, 1);
+        var startDate = currentMonth.AddMonths(-5);
+        var endDate = currentMonth.AddMonths(1);
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@StartDate", startDate);
+        command.Parameters.AddWithValue("@EndDate", endDate);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            summaries.Add(new MonthlyTransactionCountViewModel
+            {
+                Year = reader.GetInt32(0),
+                Month = reader.GetInt32(1),
+                Count = reader.GetInt32(2)
+            });
+        }
+
+        return summaries;
+    }
+
+    // Transaction counts by category for the admin dashboard
+    public async Task<List<CategoryTransactionCountViewModel>>
+        GetCategoryTransactionCountsAsync()
+    {
+        const string query = @"
+            SELECT
+                c.nom_categorie,
+                COUNT(t.id_transaction) AS [Count]
+            FROM dbo.Categories c
+            LEFT JOIN dbo.Transactions t
+                ON t.id_categorie = c.id_categorie
+            GROUP BY c.id_categorie, c.nom_categorie
+            ORDER BY [Count] DESC, c.nom_categorie";
+
+        var categories = new List<CategoryTransactionCountViewModel>();
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            categories.Add(new CategoryTransactionCountViewModel
+            {
+                CategoryName = reader.GetString(0),
+                Count = reader.GetInt32(1)
+            });
+        }
+
+        return categories;
     }
 
     public async Task<AdminTransactionDetailsViewModel?> GetDetailsForAdminAsync(
@@ -425,11 +504,63 @@ public class TransactionRepository
         return summaries;
     }
 
+    // Expenses by category for the client dashboard
+    public async Task<List<CategoryExpenseViewModel>>
+        GetCategoryExpensesAsync(int accountId)
+    {
+        const string query = @"
+            SELECT
+                c.nom_categorie,
+                SUM(t.montant) AS Amount
+            FROM dbo.Transactions t
+            INNER JOIN dbo.Categories c
+                ON c.id_categorie = t.id_categorie
+            WHERE t.id_compte_emetteur = @AccountId
+              AND t.statut = 'Completed'
+              AND t.date_transaction >= @StartDate
+              AND t.date_transaction < @EndDate
+            GROUP BY c.id_categorie, c.nom_categorie
+            ORDER BY Amount DESC, c.nom_categorie";
+
+        var expenses = new List<CategoryExpenseViewModel>();
+
+        var today = DateTime.UtcNow;
+        var currentMonth = new DateTime(today.Year, today.Month, 1);
+        var startDate = currentMonth.AddMonths(-5);
+        var endDate = currentMonth.AddMonths(1);
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@AccountId", accountId);
+        command.Parameters.AddWithValue("@StartDate", startDate);
+        command.Parameters.AddWithValue("@EndDate", endDate);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            expenses.Add(new CategoryExpenseViewModel
+            {
+                CategoryName = reader.GetString(0),
+                Amount = reader.GetDecimal(1)
+            });
+        }
+
+        return expenses;
+    }
+
     // VIREMENT : retourne null si OK, sinon le message d'erreur
     public async Task<string?> CreateTransferAsync(
         int senderId, string receiverNumber, int categoryId,
-        decimal amount, string? description)
+        decimal amount, string? description, string? reference = null)
     {
+        if (amount <= 0 || decimal.Round(amount, 2) != amount)
+            return "Invalid transfer amount.";
+
+        reference ??= "TX" + Guid.NewGuid().ToString("N")[..16].ToUpper();
+
         await using var connection = _connectionFactory.CreateConnection();
         await connection.OpenAsync();
 
@@ -443,6 +574,7 @@ public class TransactionRepository
             OUTPUT DELETED.solde, INSERTED.solde
             WHERE id_account = @SenderId
               AND statut = 'Active'
+              AND is_deleted = 0
               AND solde >= @Amount",
             connection, transaction);
         debit.Parameters.AddWithValue("@Amount", amount);
@@ -450,6 +582,7 @@ public class TransactionRepository
 
         decimal oldSenderBalance;
         decimal newSenderBalance;
+
         await using (var debitReader = await debit.ExecuteReaderAsync())
         {
             if (!await debitReader.ReadAsync())
@@ -473,6 +606,7 @@ public class TransactionRepository
         int receiverId;
         decimal oldReceiverBalance;
         decimal newReceiverBalance;
+
         await using (var creditReader = await credit.ExecuteReaderAsync())
         {
             if (!await creditReader.ReadAsync())
@@ -494,7 +628,8 @@ public class TransactionRepository
                  @OldSenderBalance, @NewSenderBalance,
                  @OldReceiverBalance, @NewReceiverBalance)",
             connection, transaction);
-        insert.Parameters.AddWithValue("@Ref", "TX" + Guid.NewGuid().ToString("N")[..16].ToUpper());
+
+        insert.Parameters.AddWithValue("@Ref", reference);
         insert.Parameters.AddWithValue("@SenderId", senderId);
         insert.Parameters.AddWithValue("@ReceiverId", receiverId);
         insert.Parameters.AddWithValue("@CategoryId", categoryId);
@@ -504,7 +639,16 @@ public class TransactionRepository
         insert.Parameters.AddWithValue("@NewSenderBalance", newSenderBalance);
         insert.Parameters.AddWithValue("@OldReceiverBalance", oldReceiverBalance);
         insert.Parameters.AddWithValue("@NewReceiverBalance", newReceiverBalance);
-        await insert.ExecuteNonQueryAsync();
+
+        // Prevent duplicate transfers using the unique reference.
+        try
+        {
+            await insert.ExecuteNonQueryAsync();
+        }
+        catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
+        {
+            return "This transfer reference has already been used.";
+        }
 
         transaction.Commit();
         return null;

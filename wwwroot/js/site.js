@@ -44,6 +44,92 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    // Transfer recipient verification
+    const verifyButton = document.getElementById("verify-recipient");
+
+    if (verifyButton) {
+        const form = verifyButton.closest("form");
+        const accountInput = document.getElementById("NumeroCompteDestinataire");
+        const recipientResult = document.getElementById("recipient-result");
+        const recipientName = document.getElementById("recipient-name");
+        const recipientError = document.getElementById("recipient-error");
+        const reviewButton = document.getElementById("review-transfer");
+
+        let verifiedAccount = null;
+
+        function resetRecipient() {
+            verifiedAccount = null;
+            recipientResult.classList.add("hidden");
+            recipientError.classList.add("hidden");
+            recipientName.textContent = "";
+            reviewButton.disabled = true;
+        }
+
+        resetRecipient();
+
+        accountInput.addEventListener("input", resetRecipient);
+
+        verifyButton.addEventListener("click", async () => {
+            resetRecipient();
+
+            const accountNumber = accountInput.value.trim();
+
+            if (!accountNumber) {
+                recipientError.textContent = "Enter a recipient account number.";
+                recipientError.classList.remove("hidden");
+                return;
+            }
+
+            verifyButton.disabled = true;
+            verifyButton.textContent = "Verifying...";
+
+            try {
+                const data = new FormData();
+                data.append("accountNumber", accountNumber);
+                data.append(
+                    "__RequestVerificationToken",
+                    form.querySelector('[name="__RequestVerificationToken"]').value
+                );
+
+                const response = await fetch(verifyButton.dataset.url, {
+                    method: "POST",
+                    body: data
+                });
+
+                const result = await response.json();
+
+                if (accountInput.value.trim() !== accountNumber)
+                    return;
+
+                if (!response.ok) {
+                    recipientError.textContent =
+                        result.message || "Unable to verify recipient.";
+                    recipientError.classList.remove("hidden");
+                    return;
+                }
+
+                verifiedAccount = accountNumber;
+                recipientName.textContent = result.recipientName;
+                recipientResult.classList.remove("hidden");
+                reviewButton.disabled = false;
+            } catch {
+                recipientError.textContent =
+                    "Unable to verify recipient. Please try again.";
+                recipientError.classList.remove("hidden");
+            } finally {
+                verifyButton.disabled = false;
+                verifyButton.textContent = "Verify";
+            }
+        });
+
+        form.addEventListener("submit", event => {
+            if (!verifiedAccount ||
+                verifiedAccount !== accountInput.value.trim()) {
+                event.preventDefault();
+            }
+        });
+    }
+
     // Wallet Financial Chart Tooltip
     const chart = document.querySelector(
         'svg[aria-label="Income and expenses during the last six months"]'
@@ -72,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const top = Math.max(
             12,
-            Math.min(y - height - 16, window.innerHeight - height - 12)
+            Math.min(y - height - 16, window.innerHeight - 12)
         );
 
         tooltip.style.left = `${left}px`;

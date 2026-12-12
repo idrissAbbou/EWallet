@@ -1,5 +1,7 @@
+
 using System.ComponentModel.DataAnnotations;
 using EWallet.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace EWallet.ViewModels;
 
@@ -21,6 +23,13 @@ public class TransferViewModel
     [StringLength(250)]
     [Display(Name = "Description")]
     public string? Description { get; set; }
+
+    // Recipient verification and review
+    [BindNever]
+    public string? RecipientName { get; set; }
+
+    [BindNever]
+    public string? Currency { get; set; }
 
     // Pour remplir la liste déroulante
     public List<Category> Categories { get; set; } = new();
