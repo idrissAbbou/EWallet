@@ -29,7 +29,6 @@
          currentAction == "CreateCategory" ||
          currentAction == "EditCategory");
     var isHome = currentController == "Home" && currentAction == "Index";
-    var isPrivacy = currentController == "Home" && currentAction == "Privacy";
 
     var activeNav = "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-violet-600/20";
     var normalNav = "text-slate-600 hover:bg-indigo-50 dark:text-slate-300 dark:hover:bg-white/5";
@@ -238,28 +237,6 @@
                     </svg>
 
                     Categories
-                </a>
-
-                <!-- PRIVACY -->
-                <a asp-controller="Home"
-                   asp-action="Privacy"
-                   class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition @(isPrivacy ? activeNav : normalNav)"
-                   aria-current="@(isPrivacy ? "page" : null)">
-
-                    <svg xmlns="http://www.w3.org/2000/svg"
-                         width="19" height="19"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="1.8"
-                         stroke-linecap="round"
-                         stroke-linejoin="round"
-                         aria-hidden="true">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-                        <path d="m9 12 2 2 4-4" />
-                    </svg>
-
-                    Privacy
                 </a>
 
             </nav>
