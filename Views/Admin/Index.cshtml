@@ -1,9 +1,45 @@
 
 @model EWallet.ViewModels.AdminDashboardViewModel
+@using System.Globalization
 
 @{
     ViewData["Title"] = "Dashboard";
     Layout = "_AdminLayout";
+
+    var today = DateTime.UtcNow;
+
+    var months = Enumerable.Range(0, 6)
+        .Select(i => new DateTime(today.Year, today.Month, 1)
+            .AddMonths(i - 5))
+        .ToList();
+
+    var chartData = months.Select(date => new
+    {
+        Label = date.ToString("MMM yyyy", CultureInfo.InvariantCulture),
+        ShortLabel = date.ToString("MMM", CultureInfo.InvariantCulture),
+        Count = Model.MonthlyTransactions.FirstOrDefault(
+            x => x.Year == date.Year &&
+                 x.Month == date.Month)?.Count ?? 0
+    }).ToList();
+
+    int maxCount = chartData.Max(x => x.Count);
+
+    double chartMaximum = Math.Max(4, Math.Ceiling(maxCount / 4.0) * 4);
+
+    const double chartTop = 30;
+    const double chartBottom = 190;
+    const double chartHeight = chartBottom - chartTop;
+
+    string SvgNumber(double number) =>
+        number.ToString("0.##", CultureInfo.InvariantCulture);
+
+    double ChartX(int index) => 85 + index * 92;
+
+    double ChartY(int count) =>
+        chartBottom - count / chartMaximum * chartHeight;
+
+    var points = string.Join(" ", chartData.Select((item, index) =>
+        $"{SvgNumber(ChartX(index))},{SvgNumber(ChartY(item.Count))}"));
 }
 
 <div class="space-y-6">
@@ -102,5 +138,85 @@
         </section>
 
     </div>
+
+    <!-- TRANSACTIONS GRAPH -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-6
+                    shadow-sm dark:border-white/10 dark:bg-[#141e39]">
+
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+            Transactions Overview
+        </h2>
+
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Number of transactions during the last six months.
+        </p>
+
+        <div class="mt-6 overflow-x-auto">
+
+            <svg viewBox="0 0 600 245"
+                 role="img"
+                 aria-label="Monthly transaction counts during the last six months"
+                 class="mx-auto block h-auto w-full max-w-[800px]">
+
+                <!-- GRID AND Y AXIS -->
+                @for (int i = 0; i <= 4; i++)
+                {
+                    double y = chartTop + i * chartHeight / 4;
+                    double value = chartMaximum * (4 - i) / 4;
+
+                    <line x1="75" y1="@SvgNumber(y)"
+                          x2="565" y2="@SvgNumber(y)"
+                          stroke-dasharray="4 6"
+                          class="stroke-slate-200 dark:stroke-slate-700" />
+
+                    @Html.Raw(
+                        $"<text x=\"65\" y=\"{SvgNumber(y + 4)}\" " +
+                        "text-anchor=\"end\" font-size=\"11\" fill=\"#94a3b8\">" +
+                        value.ToString("0", CultureInfo.InvariantCulture) +
+                        "</text>")
+                }
+
+                <!-- TRANSACTION LINE -->
+                <polyline points="@points"
+                          fill="none"
+                          stroke="#3b82f6"
+                          stroke-width="3"
+                          stroke-linecap="round"
+                          stroke-linejoin="round" />
+
+                <!-- POINTS AND MONTHS -->
+                @for (int i = 0; i < chartData.Count; i++)
+                {
+                    var item = chartData[i];
+                    double x = ChartX(i);
+
+                    <circle cx="@SvgNumber(x)"
+                            cy="@SvgNumber(ChartY(item.Count))"
+                            r="5"
+                            fill="#3b82f6">
+
+                        <title>@item.Label: @item.Count transactions</title>
+
+                    </circle>
+
+                    @Html.Raw(
+                        $"<text x=\"{SvgNumber(x)}\" y=\"225\" " +
+                        "text-anchor=\"middle\" font-size=\"12\" fill=\"#94a3b8\">" +
+                        item.ShortLabel +
+                        "</text>")
+                }
+
+            </svg>
+
+        </div>
+
+        @if (maxCount == 0)
+        {
+            <p class="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
+                No transactions during the last six months.
+            </p>
+        }
+
+    </section>
 
 </div>

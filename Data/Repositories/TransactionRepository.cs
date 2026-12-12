@@ -151,6 +151,50 @@ public class TransactionRepository
         return Convert.ToInt32(await command.ExecuteScalarAsync());
     }
 
+    // Monthly transaction counts for the admin dashboard
+    public async Task<List<MonthlyTransactionCountViewModel>>
+        GetMonthlyTransactionCountsAsync()
+    {
+        const string query = @"
+            SELECT
+                YEAR(date_transaction) AS [Year],
+                MONTH(date_transaction) AS [Month],
+                COUNT(*) AS [Count]
+            FROM dbo.Transactions
+            WHERE date_transaction >= @StartDate
+              AND date_transaction < @EndDate
+            GROUP BY YEAR(date_transaction), MONTH(date_transaction)
+            ORDER BY [Year], [Month]";
+
+        var summaries = new List<MonthlyTransactionCountViewModel>();
+
+        var today = DateTime.UtcNow;
+        var currentMonth = new DateTime(today.Year, today.Month, 1);
+        var startDate = currentMonth.AddMonths(-5);
+        var endDate = currentMonth.AddMonths(1);
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@StartDate", startDate);
+        command.Parameters.AddWithValue("@EndDate", endDate);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            summaries.Add(new MonthlyTransactionCountViewModel
+            {
+                Year = reader.GetInt32(0),
+                Month = reader.GetInt32(1),
+                Count = reader.GetInt32(2)
+            });
+        }
+
+        return summaries;
+    }
+
     public async Task<AdminTransactionDetailsViewModel?> GetDetailsForAdminAsync(
         int transactionId)
     {

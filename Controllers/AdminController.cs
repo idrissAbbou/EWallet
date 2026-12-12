@@ -41,7 +41,8 @@ public class AdminController : Controller
         {
             TotalAccounts = await _accountRepository.GetTotalCountAsync(),
             TotalTransactions = await _transactionRepository.GetTotalTransactionCountAsync(),
-            TotalCategories = categories.Count
+            TotalCategories = categories.Count,
+            MonthlyTransactions = await _transactionRepository.GetMonthlyTransactionCountsAsync()
         };
 
         return View(model);
